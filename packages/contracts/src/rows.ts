@@ -206,6 +206,17 @@ export const BalanceCheckRow = z.object({
 });
 export type BalanceCheckRow = z.infer<typeof BalanceCheckRow>;
 
+export const PlannedExpenseRow = z.object({
+  id: Id,
+  name: z.string(),
+  amount_cents: Cents,
+  date: CalendarDate,
+  category_id: Id.nullable(),
+  status: z.enum(['planned', 'done', 'cancelled']),
+  ...std,
+});
+export type PlannedExpenseRow = z.infer<typeof PlannedExpenseRow>;
+
 /** Tables the client mirrors, with their row schemas. Extended phase by phase. */
 export const ROW_SCHEMAS = {
   settings: SettingsRow,
@@ -222,6 +233,7 @@ export const ROW_SCHEMAS = {
   settlements: SettlementRow,
   occurrence_states: OccurrenceStateRow,
   balance_checks: BalanceCheckRow,
+  planned_expenses: PlannedExpenseRow,
 } as const;
 
 export const SyncedTable = z.enum([
@@ -239,6 +251,7 @@ export const SyncedTable = z.enum([
   'settlements',
   'occurrence_states',
   'balance_checks',
+  'planned_expenses',
 ]);
 export type SyncedTable = z.infer<typeof SyncedTable>;
 

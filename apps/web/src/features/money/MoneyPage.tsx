@@ -30,8 +30,16 @@ import { useToast } from '../../ui/Toast.tsx';
 import { catColor, iconFor } from '../../ui/icons.ts';
 import { useCapture } from '../capture/CaptureSheet.tsx';
 import { initials } from './fields.tsx';
+import { Budgets } from './Budgets.tsx';
+import { useDashboard } from '../../data/dashboard.ts';
+import type { SettingsRow } from '@aurelle/contracts';
 
-type Tab = 'activity' | 'bills' | 'people';
+function BudgetsTab({ L, settings }: { L: LedgerData; settings: SettingsRow }) {
+  const d = useDashboard(L, settings);
+  return d ? <Budgets L={L} d={d} settings={settings} /> : null;
+}
+
+type Tab = 'activity' | 'budgets' | 'bills' | 'people';
 
 export function MoneyPage() {
   const [params, setParams] = useSearchParams();
@@ -48,6 +56,7 @@ export function MoneyPage() {
         onChange={(t) => setParams(t === 'activity' ? {} : { tab: t }, { replace: true })}
         options={[
           { value: 'activity', label: 'Activity' },
+          { value: 'budgets', label: 'Budgets' },
           { value: 'bills', label: 'Bills' },
           { value: 'people', label: 'People' },
         ]}
@@ -61,6 +70,8 @@ export function MoneyPage() {
         </EmptyState>
       ) : tab === 'activity' ? (
         <Activity L={L} />
+      ) : tab === 'budgets' ? (
+        <BudgetsTab L={L} settings={settings} />
       ) : tab === 'bills' ? (
         <Bills L={L} today={todayIn(settings.timezone)} />
       ) : (

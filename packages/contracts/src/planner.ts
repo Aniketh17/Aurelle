@@ -552,6 +552,26 @@ export async function planOp(op: Operation, r: Reader, now: string): Promise<Mut
       ];
     }
 
+    case 'budget.set': {
+      const p = op.payload;
+      if (p.category_id) {
+        const c = await liveCategory(r, p.category_id);
+        if (c.kind !== 'expense') throw new Rejection('Budgets are for spending categories.');
+      }
+      const id = `b-${p.category_id ?? 'all'}-${p.effective_from}`.slice(0, 64);
+      const ex = await r.get('budgets', id);
+      const fields = { category_id: p.category_id, period_type: p.period_type, amount_cents: p.amount_cents, effective_from: p.effective_from };
+      return [m('budgets', ex ? bump(ex, { ...fields, deleted_at: null }, now) : { id, ...fields, ...fresh(now) })];
+    }
+
+    case 'planned.upsert': {
+      const p = op.payload;
+      if (p.category_id) await liveCategory(r, p.category_id);
+      const ex = await r.get('planned_expenses', p.id);
+      const fields = { name: p.name, amount_cents: p.amount_cents, date: p.date, category_id: p.category_id, status: p.status };
+      return [m('planned_expenses', ex ? bump(ex, fields, now) : { id: p.id, ...fields, ...fresh(now) })];
+    }
+
     case 'account.update': {
       const p = op.payload;
       const a = await need(r.get('accounts', p.id), 'That account no longer exists.');

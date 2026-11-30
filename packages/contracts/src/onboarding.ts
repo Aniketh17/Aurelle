@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { periodContaining } from '@aurelle/core';
 import { SYSTEM_CATEGORY_IDS } from './categories.ts';
 import {
   AccountType,
@@ -112,6 +113,9 @@ export interface OnboardingRows {
  */
 export function onboardingRows(p: OnboardingPayload, opId: string, now: string): OnboardingRows {
   const std = { created_at: now, updated_at: now, deleted_at: null, version: 1 };
+  // Budgets apply from the start of the period that contains the balance date — i.e. right away.
+  const asOf = p.accounts.map((a) => a.opening_date).sort()[0]!;
+  const budgetsFrom = periodContaining(asOf, p.budget_period, p.period_anchor_date).start;
   return {
     settings: {
       display_name: p.profile.display_name,
@@ -175,7 +179,7 @@ export function onboardingRows(p: OnboardingPayload, opId: string, now: string):
       category_id: b.category_id,
       period_type: p.budget_period,
       amount_cents: b.amount_cents,
-      effective_from: p.period_anchor_date,
+      effective_from: budgetsFrom,
       ...std,
     })),
     stores: p.shopping.stores.map((s, i) => ({ id: s.id, name: s.name, is_preferred: 1 as const, sort_order: i, ...std })),

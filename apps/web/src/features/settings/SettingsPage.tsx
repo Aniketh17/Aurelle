@@ -15,6 +15,7 @@ import { PageHeader } from '../../ui/PageHeader.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
+import { AccountsSection, CategoriesSection } from './Manage.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 
 const THEMES = [
@@ -30,6 +31,8 @@ export function SettingsPage() {
       <div className="flex flex-col gap-12">
         <ProfileSection />
         <MoneySection />
+        <AccountsSection />
+        <CategoriesSection />
         <AppearanceSection />
         <DeviceSection />
         <SystemSection />

@@ -16,6 +16,7 @@ export interface LedgerData extends Ledger {
   states: RowOf<'occurrence_states'>[];
   budgets: RowOf<'budgets'>[];
   checks: RowOf<'balance_checks'>[];
+  planned: RowOf<'planned_expenses'>[];
   categoryById: Map<string, RowOf<'categories'>>;
   personById: Map<string, RowOf<'people'>>;
   accountById: Map<string, RowOf<'accounts'>>;
@@ -26,7 +27,7 @@ export interface LedgerData extends Ledger {
 /** The whole ledger from IndexedDB, live. Small enough for one person to load at once. */
 export function useLedger(): LedgerData | undefined {
   return useLiveQuery(async () => {
-    const [txns, lines, ious, settlements, accounts, categories, people, merchants, schedules, states, budgets, checks] = await Promise.all([
+    const [txns, lines, ious, settlements, accounts, categories, people, merchants, schedules, states, budgets, checks, planned] = await Promise.all([
       db.transactions.toArray(),
       db.transaction_lines.toArray(),
       db.ious.toArray(),
@@ -39,6 +40,7 @@ export function useLedger(): LedgerData | undefined {
       db.occurrence_states.toArray(),
       db.budgets.toArray(),
       db.balance_checks.toArray(),
+      db.planned_expenses.toArray(),
     ]);
     return {
       txns,
@@ -53,6 +55,7 @@ export function useLedger(): LedgerData | undefined {
       states,
       budgets,
       checks,
+      planned,
       categoryById: new Map(categories.map((c) => [c.id, c])),
       personById: new Map(people.map((p) => [p.id, p])),
       accountById: new Map(accounts.map((a) => [a.id, a])),

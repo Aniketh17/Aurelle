@@ -267,6 +267,30 @@ describe('refunds, income, transfers and balance checks', () => {
   });
 });
 
+describe('budgets and planned purchases', () => {
+  it('a budget change applies from its period on; earlier periods keep theirs', async () => {
+    const { budgetsInForce } = await import('@aurelle/core');
+    await run('budget.set', { category_id: 'groceries', amount_cents: 25000, period_type: 'fortnightly', effective_from: '2026-12-10' });
+    const all = db.all('budgets');
+    expect(budgetsInForce(all, { start: '2026-11-26', end: '2026-12-09' }).get('groceries')!.amount_cents).toBe(22000);
+    expect(budgetsInForce(all, { start: '2026-12-10', end: '2026-12-23' }).get('groceries')!.amount_cents).toBe(25000);
+    // Setting again for the same period updates in place; 0 removes it.
+    await run('budget.set', { category_id: 'groceries', amount_cents: 0, period_type: 'fortnightly', effective_from: '2026-12-10' });
+    expect(db.all('budgets').filter((b) => b.category_id === 'groceries')).toHaveLength(2);
+    expect(budgetsInForce(db.all('budgets'), { start: '2026-12-10', end: '2026-12-23' }).has('groceries')).toBe(false);
+  });
+
+  it('refuses budgets on income categories', async () => {
+    await rejects('budget.set', { category_id: 'salary', amount_cents: 100, period_type: 'fortnightly', effective_from: '2026-12-10' }, /spending categories/);
+  });
+
+  it('plans and completes a purchase', async () => {
+    await run('planned.upsert', { id: 'p1', name: 'Headphones', amount_cents: 18000, date: '2026-12-08', category_id: 'shopping', status: 'planned' });
+    await run('planned.upsert', { id: 'p1', name: 'Headphones', amount_cents: 18000, date: '2026-12-08', category_id: 'shopping', status: 'done' });
+    expect((await db.get('planned_expenses', 'p1'))).toMatchObject({ status: 'done', version: 2 });
+  });
+});
+
 describe('categories, schedules and accounts', () => {
   it('creates and renames categories; built-ins keep their kind', async () => {
     await run('category.upsert', { id: 'pets', name: 'Pets', kind: 'expense', grp: 'lifestyle', icon: 'CircleDashed', color: 'clay' });

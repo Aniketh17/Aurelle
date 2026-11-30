@@ -1,29 +1,23 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
-import { Scale } from 'lucide-react';
-import {
-  addDays,
-  balance,
-  daysBetween,
-  formatCalendarDate,
-  live,
-  occurrences,
-  partOfDay,
-  todayIn,
-  type Occurrence,
-} from '@aurelle/core';
+import { ChevronRight, Scale } from 'lucide-react';
+import { daysBetween, formatCalendarDate, formatMoney, live, myShare, partOfDay, recentTransactions, todayIn, type Occurrence } from '@aurelle/core';
+import type { SettingsRow } from '@aurelle/contracts';
 import { STEPS, type Draft } from '../onboarding/draft.ts';
 import { useOnboardingDraft, useSettingsState } from '../../data/hooks.ts';
-import { useLedger } from '../../data/ledger.ts';
+import { useLedger, type LedgerData } from '../../data/ledger.ts';
+import { useDashboard, type Dashboard } from '../../data/dashboard.ts';
 import { Amount } from '../../ui/Amount.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { PageHeader } from '../../ui/PageHeader.tsx';
+import { Ribbon } from '../../ui/Ribbon.tsx';
 import { Section } from '../../ui/Section.tsx';
-import { Glyph } from '../../ui/ListRow.tsx';
+import { Glyph, ListRow } from '../../ui/ListRow.tsx';
 import { Skeleton } from '../../ui/Skeleton.tsx';
+import { WeeklyBars } from '../../ui/WeeklyBars.tsx';
 import { catColor, iconFor } from '../../ui/icons.ts';
 import { useCapture } from '../capture/CaptureSheet.tsx';
-import type { SettingsRow } from '@aurelle/contracts';
+import { SafeToSpendSheet } from './SafeToSpendSheet.tsx';
 
 const i = (n: number) => ({ '--i': n }) as CSSProperties;
 
@@ -38,7 +32,7 @@ export function TodayPage() {
       {settings === undefined ? (
         <Skeleton className="h-56 w-full rounded-card" />
       ) : settings?.onboarding_completed_at ? (
-        <Baseline settings={settings} />
+        <Overview settings={settings} />
       ) : (
         <SetupInvitation />
       )}
@@ -75,21 +69,27 @@ function SetupInvitation() {
 
 /* After setup -------------------------------------------------------- */
 
-function Baseline({ settings }: { settings: SettingsRow }) {
+function Overview({ settings }: { settings: SettingsRow }) {
   const L = useLedger();
-  const capture = useCapture();
-  const today = todayIn(settings.timezone);
-  if (!L) return <Skeleton className="h-56 w-full rounded-card" />;
+  const d = useDashboard(L, settings);
+  if (!L || !d) return <Skeleton className="h-72 w-full rounded-card" />;
+  return <OverviewBody L={L} d={d} settings={settings} />;
+}
 
-  // Balance = Σ actual transactions to date on spendable accounts (01_PRODUCT_REQUIREMENTS §3.1).
-  const available = balance(L.txns, L.spendable, today);
+function OverviewBody({ L, d, settings }: { L: LedgerData; d: Dashboard; settings: SettingsRow }) {
+  const capture = useCapture();
+  const [showSts, setShowSts] = useState(false);
+  const today = d.today;
+
   const lastCheck = live(L.checks).map((c) => c.date).sort().at(-1) ?? live(L.txns).filter((t) => t.kind === 'opening_balance').map((t) => t.date).sort()[0];
   const checkAge = lastCheck ? daysBetween(lastCheck, today) : 0;
   const checkDue = checkAge >= settings.balance_check_interval_days;
 
-  const occ = occurrences(L.schedules, L.states, addDays(today, -60), addDays(today, 13), today);
-  const attention = occ.filter((o) => o.status === 'overdue' || o.status === 'due');
-  const upcoming = occ.filter((o) => o.status === 'upcoming');
+  const attention = d.occ.filter((o) => o.status === 'overdue' || o.status === 'due');
+  const upcoming = d.occ.filter((o) => o.status === 'upcoming' && daysBetween(today, o.due_date) <= 13);
+  const recent = recentTransactions(L.txns, 5);
+  const over = d.sts.cents < 0;
+  const budgeted = d.budgets.filter((b) => b.category_id);
 
   const dueLabel = (o: Occurrence) => {
     if (o.status === 'overdue') return `Overdue · ${formatCalendarDate(o.due_date)}`;
@@ -97,7 +97,7 @@ function Baseline({ settings }: { settings: SettingsRow }) {
     return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : formatCalendarDate(o.due_date);
   };
 
-  const row = (o: Occurrence, actionable: boolean) => {
+  const billRow = (o: Occurrence, actionable: boolean) => {
     const cat = L.categoryById.get(o.category_id ?? '');
     const Icon = iconFor(cat?.icon);
     const income = o.kind === 'income';
@@ -111,12 +111,7 @@ function Baseline({ settings }: { settings: SettingsRow }) {
           <div className={o.status === 'overdue' ? 'type-body-sm text-critical' : 'type-body-sm text-muted'}>{dueLabel(o)}</div>
         </div>
         <div className="flex flex-col items-end gap-1">
-          <Amount
-            cents={income ? o.amount_cents : -o.amount_cents}
-            kind={income || o.estimate ? 'forecast' : 'actual'}
-            tone={income ? 'positive' : 'ink'}
-            signDisplay={income ? 'always' : 'auto'}
-          />
+          <Amount cents={income ? o.amount_cents : -o.amount_cents} kind={income || o.estimate ? 'forecast' : 'actual'} tone={income ? 'positive' : 'ink'} signDisplay={income ? 'always' : 'auto'} />
           {actionable ? (
             <button
               type="button"
@@ -135,64 +130,141 @@ function Baseline({ settings }: { settings: SettingsRow }) {
 
   return (
     <>
-      <article className="rise relative mb-12 overflow-hidden rounded-card border border-line bg-surface p-6 shadow-md sm:p-8" style={i(1)}>
+      {/* Hero: safe to spend — the one gold thread on this screen */}
+      <article className="rise relative mb-10 overflow-hidden rounded-card border border-line bg-surface shadow-md" style={i(1)}>
         <Aureole />
-        <p className="type-overline text-muted">Available balance</p>
-        <Amount cents={available} size="hero" className="mt-2" />
-        <p className="mt-2 type-body-sm text-muted">
-          Actual · across your spending accounts
-          {settings.emergency_buffer_cents > 0 && (
-            <>
-              {' '}· <Amount cents={settings.emergency_buffer_cents} size="sm" tone="muted" /> kept as buffer
-            </>
-          )}
-        </p>
-        <p className="mt-5 border-t border-line pt-4 type-caption font-normal text-faint">“Safe to spend” and your budgets arrive next in the build.</p>
+        <button type="button" onClick={() => setShowSts(true)} className="block w-full p-6 text-left sm:p-8" aria-label="Safe to spend — show how it’s worked out">
+          <p className="type-overline text-gold-ink">
+            Safe to spend <span className="text-muted">· until {formatCalendarDate(d.sts.horizonEnd)}</span>
+          </p>
+          <Amount cents={d.sts.cents} size="hero" tone={over ? 'critical' : 'ink'} className="mt-2" />
+          <p className="mt-2 flex flex-wrap items-center gap-x-1.5 type-body-sm text-muted">
+            {over ? (
+              <span className="text-critical">Over-committed — upcoming bills need more than you have.</span>
+            ) : (
+              <>
+                <Amount cents={d.sts.perDay} kind="forecast" size="sm" tone="muted" /> a day for {d.sts.days} {d.sts.days === 1 ? 'day' : 'days'}
+                {d.sts.nextIncome && <> · then {d.sts.nextIncome.name}</>}
+              </>
+            )}
+          </p>
+          <span className="mt-4 inline-flex items-center gap-1 type-caption text-gold-ink">
+            How is this worked out? <ChevronRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
+          </span>
+        </button>
+        <div className="grid grid-cols-2 border-t border-line">
+          <div className="border-r border-line px-6 py-4 sm:px-8">
+            <p className="type-caption font-normal text-muted">Available balance</p>
+            <Amount cents={d.available} className="mt-0.5 font-semibold" />
+          </div>
+          <Link to="/money?tab=people" className="px-6 py-4 hover:bg-sunken/40 sm:px-8">
+            <p className="type-caption font-normal text-muted">{d.owedToMe ? 'Owed to you' : d.iOwe ? 'You owe' : 'Friends'}</p>
+            {d.owedToMe || d.iOwe ? <Amount cents={d.owedToMe || d.iOwe} className="mt-0.5 font-semibold" tone={d.owedToMe ? 'positive' : 'ink'} /> : <p className="mt-0.5 font-semibold text-muted">All settled</p>}
+          </Link>
+        </div>
       </article>
 
       {checkDue && (
-        <button
-          type="button"
-          onClick={() => capture({ kind: 'balance-check' })}
-          className="rise mb-10 flex w-full items-center gap-3.5 rounded-card border border-line bg-surface p-4 text-left shadow-sm"
-          style={i(2)}
-        >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gold-soft text-gold-ink">
+        <button type="button" onClick={() => capture({ kind: 'balance-check' })} className="rise mb-10 flex w-full items-center gap-3.5 rounded-card border border-line bg-surface p-4 text-left shadow-sm" style={i(2)}>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sunken text-ink">
             <Scale className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <span className="flex-1">
             <span className="block text-[0.9375rem] font-medium">Balance check</span>
-            <span className="block type-body-sm text-muted">Last done {checkAge} days ago — a 30-second check keeps everything accurate.</span>
+            <span className="block type-body-sm text-muted">Last done {checkAge} days ago — 30 seconds keeps everything accurate.</span>
           </span>
         </button>
       )}
 
       {attention.length > 0 && (
         <Section title="Needs attention" className="mb-10" style={i(2)}>
-          {attention.map((o) => row(o, true))}
+          {attention.map((o) => billRow(o, true))}
         </Section>
       )}
 
-      <Section title="Coming up · next 14 days" style={i(3)}>
-        {upcoming.length === 0 ? <p className="py-6 type-body-sm text-muted">Nothing scheduled in the next two weeks.</p> : upcoming.map((o) => row(o, daysBetween(today, o.due_date) <= 2))}
+      <Section
+        title={`This period · ${formatCalendarDate(d.period.start)} – ${formatCalendarDate(d.period.end)}`}
+        action={<Link to="/money?tab=budgets" className="type-caption text-gold-ink">Budgets</Link>}
+        className="mb-10"
+        style={i(3)}
+      >
+        <div className="pt-4">
+          <div className="mb-4 flex items-baseline justify-between">
+            <span className="type-body-sm text-muted">{d.daysLeft} {d.daysLeft === 1 ? 'day' : 'days'} left</span>
+            <span className="type-body-sm">
+              <Amount cents={d.summary.spent} size="sm" /> <span className="text-muted">spent{d.budgetTotal ? ` of ${formatMoney(d.budgetTotal)}` : ''}</span>
+            </span>
+          </div>
+          {budgeted.length > 0 ? (
+            <Ribbon
+              segments={budgeted.map((b) => {
+                const c = L.categoryById.get(b.category_id!);
+                return { label: c?.name ?? b.category_id!, spent: b.spent, budget: b.budget, color: catColor(c?.color) };
+              })}
+            />
+          ) : (
+            <p className="type-body-sm text-muted">No budgets yet — set them in Money → Budgets.</p>
+          )}
+          {budgeted.filter((b) => b.state !== 'ok').map((b) => (
+            <p key={b.category_id} className={`mt-3 type-body-sm ${b.state === 'over' ? 'text-critical' : 'text-attention'}`}>
+              {L.categoryById.get(b.category_id!)?.name}: {b.state === 'over' ? `${formatMoney(-b.remaining)} over budget` : `${Math.round(b.used * 100)}% used, ${formatMoney(b.remaining)} left`}
+            </p>
+          ))}
+        </div>
       </Section>
-      <div className="mt-8 flex justify-center">
+
+      <Section title="Coming up · next 14 days" className="mb-10" style={i(4)}>
+        {upcoming.length === 0 ? <p className="py-6 type-body-sm text-muted">Nothing scheduled in the next two weeks.</p> : upcoming.map((o) => billRow(o, daysBetween(today, o.due_date) <= 2))}
+      </Section>
+
+      <Section title="Recent" action={<Link to="/money" className="type-caption text-gold-ink">All activity</Link>} className="mb-10" style={i(5)}>
+        {recent.length === 0 ? (
+          <p className="py-6 type-body-sm text-muted">Nothing recorded yet.</p>
+        ) : (
+          recent.map((t) => {
+            const line = live(L.lines).find((l) => l.transaction_id === t.id && l.category_id);
+            const cat = line ? L.categoryById.get(line.category_id!) : undefined;
+            const Icon = iconFor(cat?.icon);
+            const share = t.kind === 'expense' ? myShare(t, L.lines) : null;
+            return (
+              <ListRow
+                key={t.id}
+                leading={
+                  <Glyph color={catColor(cat?.color)}>
+                    <Icon className="size-[1.1rem]" strokeWidth={1.5} aria-hidden="true" />
+                  </Glyph>
+                }
+                title={(t.merchant_id && L.merchants.find((m) => m.id === t.merchant_id)?.name) || t.description || cat?.name || 'Entry'}
+                subtitle={formatCalendarDate(t.date)}
+                trailing={<Amount cents={t.amount_cents} signDisplay="always" tone={t.amount_cents > 0 ? 'positive' : 'ink'} />}
+                trailingSub={share !== null && share !== -t.amount_cents ? `your share ${formatMoney(share)}` : undefined}
+              />
+            );
+          })
+        )}
+      </Section>
+
+      <Section title="Weekly spending" style={i(6)}>
+        <div className="pt-5">
+          <WeeklyBars weeks={d.weekly} />
+        </div>
+      </Section>
+
+      <div className="mt-10 flex justify-center">
         <Button variant="quiet" size="sm" onClick={() => capture({ kind: 'expense' })}>
           Record an expense
         </Button>
       </div>
+
+      <SafeToSpendSheet open={showSts} onClose={() => setShowSts(false)} sts={d.sts} L={L} />
     </>
   );
 }
 
-/** Decorative halo echoing the monogram — the one gold flourish on this screen. */
+/** Decorative halo echoing the monogram. */
 function Aureole() {
   return (
-    <svg
-      className="pointer-events-none absolute -top-36 -right-36 size-72 text-gold opacity-45 sm:-top-28 sm:-right-24"
-      viewBox="0 0 200 200"
-      aria-hidden="true"
-    >
+    <svg className="pointer-events-none absolute -top-36 -right-36 size-72 text-gold opacity-45 sm:-top-28 sm:-right-24" viewBox="0 0 200 200" aria-hidden="true">
       <circle cx="100" cy="100" r="80" fill="none" stroke="currentColor" strokeWidth=".75" />
       <circle cx="100" cy="100" r="64" fill="none" stroke="currentColor" strokeWidth=".4" strokeDasharray="1 3" />
     </svg>

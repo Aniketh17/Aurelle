@@ -31,7 +31,7 @@ export function Ribbon({ segments }: { segments: RibbonSegment[] }) {
           );
         })}
       </div>
-      <figcaption className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 sm:grid-cols-3">
+      <figcaption className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
         {segments.map((s) => (
           <div key={s.label} className="flex items-center gap-2 type-caption font-normal text-muted">
             <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: s.color }} aria-hidden="true" />

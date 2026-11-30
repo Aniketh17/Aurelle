@@ -4,6 +4,13 @@ All notable changes to AURELLE. Format: [Keep a Changelog](https://keepachangelo
 
 ## [Unreleased]
 
+### Added — 2026-11-30 · Phase 4 (financial dashboard)
+- Safe-to-spend with itemised breakdown and assumptions; Today dashboard (budgets ribbon, bills, recent, weekly spending).
+- Budgets tab with progress and versioned budget editing; planned purchases (migration 0004); account and category management in Settings.
+
+### Fixed
+- Onboarding budgets now apply to the current period (migration 0005 re-dates existing ones).
+
 ### Added — 2026-11-30 · Phase 3 (financial engine)
 - Core engine: ledger (balances, spending attribution, IOUs, settlements, write-offs, refunds, adjustments), budget periods & status, bill occurrences & matching.
 - Shared operation planner with 19 operations; migration 0003 (people, merchants, lines, IOUs, settlements, occurrence states, balance checks).

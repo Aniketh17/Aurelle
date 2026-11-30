@@ -41,6 +41,7 @@ export class AurelleDB extends Dexie {
   settlements!: EntityTable<RowOf<'settlements'>, 'id'>;
   occurrence_states!: EntityTable<RowOf<'occurrence_states'>, 'id'>;
   balance_checks!: EntityTable<RowOf<'balance_checks'>, 'id'>;
+  planned_expenses!: EntityTable<RowOf<'planned_expenses'>, 'id'>;
   outbox!: EntityTable<OutboxItem, 'op_id'>;
   meta!: EntityTable<MetaItem, 'key'>;
   drafts!: EntityTable<DraftItem, 'key'>;
@@ -71,6 +72,7 @@ export class AurelleDB extends Dexie {
       balance_checks: 'id, account_id, date',
       transactions: 'id, account_id, date, kind, transfer_group_id',
     });
+    this.version(4).stores({ planned_expenses: 'id, date, status' });
   }
 }
 
@@ -83,7 +85,7 @@ export function syncedTable(name: string) {
 
 export const SYNCED_TABLE_NAMES: SyncedTable[] = [
   'settings', 'accounts', 'categories', 'transactions', 'schedules', 'budgets', 'stores',
-  'people', 'merchants', 'transaction_lines', 'ious', 'settlements', 'occurrence_states', 'balance_checks',
+  'people', 'merchants', 'transaction_lines', 'ious', 'settlements', 'occurrence_states', 'balance_checks', 'planned_expenses',
 ];
 
 export async function getMeta<T>(key: MetaItem['key']): Promise<T | undefined> {

@@ -14,7 +14,7 @@ Live app: https://aurelle.aurelle-api.workers.dev (deployed 2026-11-30).
 | 1 | Project foundation | **Complete** — deployed 2026-11-30 |
 | 2 | Onboarding & user baseline | **Complete** — deployed 2026-11-30 (report below) |
 | 3 | Financial engine | **Complete** — deployed 2026-11-30 (report below) |
-| 4 | Financial dashboard | Not started |
+| 4 | Financial dashboard | **Complete** — deployed 2026-11-30 (report below) |
 | 5 | Shopping management | Not started |
 | 6 | Household inventory | Not started |
 | 7 | Receipts & documents | Not started |
@@ -23,6 +23,24 @@ Live app: https://aurelle.aurelle-api.workers.dev (deployed 2026-11-30).
 | 10 | Quality, security & release | Not started |
 
 ---
+
+## Phase 4 — report (2026-11-30)
+
+**Implemented**
+- Core `dashboard.ts`: **safe-to-spend** with itemised lines and stated assumptions (horizon = day before next expected pay, else period end; reserves buffer, unpaid/overdue bills, planned purchases, unspent *essential* budgets, money I owe; never counts expected income or money owed to me; per-day figure floored), period summary, 8-week weekly spending, month summary, recent transactions.
+- Operations `budget.set` (versioned from the current period; 0 removes) and `planned.upsert` (R7); migration 0004 `planned_expenses`.
+- Today redesigned: safe-to-spend hero with “How is this worked out?” breakdown sheet, available balance + owed/owe, balance-check reminder, needs-attention bills, this-period ribbon with warnings, coming up, recent activity, weekly bars.
+- Money → **Budgets** tab: period card + ribbon, per-category progress (ok/warn/over in words), unbudgeted categories with spend, budget editor, planned purchases. Settings → **Accounts** (add with opening balance, rename, spendable, archive) and **Categories** (add, rename, essential/lifestyle, colour, icon, archive).
+
+| Gate criterion | Status | Evidence |
+|---|---|---|
+| Dashboard figures match the underlying transaction data | ✅ | `apps/web/src/data/dashboard.test.ts`: real operations through the planner → `computeDashboard` → each figure (balance, period spending, budget progress, owed/owe, safe-to-spend lines, weekly totals) equals a naive recount of raw rows. Core: design-brief person = **$529.01**, 9 days, every line itemised. `scripts/e2e/dashboard.e2e.mjs`: breakdown sheet lines sum to the hero figure in the real app; budget set from the UI |
+
+Tests: **191 passing** (core 96 · contracts 46 · api 28 · web 21) + 3 end-to-end scripts. Remote D1 at migration 0005.
+
+**Bug found and fixed:** onboarding dated budgets from the *next* payday, so they didn't apply to the current period. Builder fixed (budgets start at the period containing the balance date) + data-fix migration 0005 that re-dates onboarding budgets and re-syncs them (the live database had not been onboarded yet, so no real data was affected).
+
+**Known issues:** charts are custom SVG (lighter than Recharts; Recharts considered for Phase 9 trends if needed). Budget period type can’t be changed after setup yet.
 
 ## Phase 3 — report (2026-11-30)
 

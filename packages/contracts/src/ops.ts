@@ -192,6 +192,22 @@ export const AccountUpdatePayload = z
   .object({ id: Id, name: name.optional(), is_spendable: z.boolean().optional(), archived: z.boolean().optional() })
   .strict();
 
+export const BudgetSetPayload = z
+  .object({
+    /** null = an overall budget across all spending. */
+    category_id: Id.nullable(),
+    /** 0 removes the budget from this period on. */
+    amount_cents: NonNegativeCents,
+    period_type: z.enum(['weekly', 'fortnightly', 'monthly']),
+    /** Start of the period the change applies from (earlier periods keep their budgets). */
+    effective_from: CalendarDate,
+  })
+  .strict();
+
+export const PlannedUpsertPayload = z
+  .object({ id: Id, name, amount_cents: PositiveCents, date: CalendarDate, category_id: Id.nullable(), status: z.enum(['planned', 'done', 'cancelled']) })
+  .strict();
+
 /* ------------------------------------------------------------------ */
 /* The operation union                                                 */
 /* ------------------------------------------------------------------ */
@@ -218,6 +234,8 @@ export const Operation = z.discriminatedUnion('type', [
   op('schedule.archive', IdPayload),
   op('account.create', AccountCreatePayload),
   op('account.update', AccountUpdatePayload),
+  op('budget.set', BudgetSetPayload),
+  op('planned.upsert', PlannedUpsertPayload),
 ]);
 export type Operation = z.infer<typeof Operation>;
 export type OperationType = Operation['type'];

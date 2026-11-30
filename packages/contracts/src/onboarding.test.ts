@@ -99,6 +99,11 @@ describe('onboardingRows', () => {
 
   it('dates budgets from the period anchor and stamps onboarding completion', () => {
     expect(rows.budgets.every((b) => b.effective_from === '2026-11-26' && b.period_type === 'fortnightly')).toBe(true);
+  });
+
+  it('budgets apply to the current period even when the anchor (payday) is in the future', () => {
+    const q = samplePayload({ period_anchor_date: '2026-12-10' });
+    expect(onboardingRows(q, 'x', now).budgets[0]!.effective_from).toBe('2026-11-26');
     expect(rows.settings.onboarding_completed_at).toBe(now);
     expect(rows.settings.emergency_buffer_cents).toBe(30000);
   });
