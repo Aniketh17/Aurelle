@@ -7,7 +7,7 @@ import { useSettingsState } from '../../data/hooks.ts';
 import { OpRejected, submit } from '../../data/ops.ts';
 import { cn } from '../../lib/cn.ts';
 import { Button, IconButton } from '../../ui/Button.tsx';
-import { Monogram } from '../../ui/Monogram.tsx';
+import { LogoMark } from '../../ui/Logo.tsx';
 import { Skeleton } from '../../ui/Skeleton.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ESSENTIAL_STEPS, STEPS, buildPayload, newDraft, validateStep, type Draft, type Errors } from './draft.ts';
@@ -144,7 +144,7 @@ export function OnboardingFlow() {
               <ArrowLeft className="size-5" strokeWidth={1.5} />
             </IconButton>
           ) : (
-            <Monogram framed className="ml-2 size-8 rounded-[0.55rem]" />
+            <LogoMark framed className="ml-2 size-8 rounded-[26%]" />
           )}
           <p className="flex-1 text-center type-overline text-muted" aria-live="polite">
             {STEPS[step]} · {step + 1} of {STEPS.length}
@@ -212,7 +212,7 @@ function Complete({ name, onContinue }: { name: string | null; onContinue: () =>
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center px-6 text-center" role="status">
       <div aria-hidden="true" className="pointer-events-none absolute top-1/4 left-1/2 size-[30rem] -translate-x-1/2 rounded-full opacity-60" style={{ background: 'radial-gradient(closest-side, var(--gold-soft), transparent)' }} />
-      <Monogram framed className="rise relative size-20 rounded-[1.1rem] shadow-lg" />
+      <LogoMark framed className="rise relative size-20 rounded-[26%] shadow-lg" />
       <h1 className="rise relative mt-8 type-display-l" style={{ animationDelay: '120ms' }}>
         Your ledger is ready{name ? `, ${name}` : ''}.
       </h1>

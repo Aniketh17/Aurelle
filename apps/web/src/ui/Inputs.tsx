@@ -4,7 +4,7 @@ import { formatMoney, parseMoney } from '@aurelle/core';
 import { cn } from '../lib/cn.ts';
 
 const shell =
-  'flex h-13 items-center rounded-control border bg-surface px-4 shadow-sm transition-[border-color,box-shadow] duration-(--dur-micro) focus-within:border-ink focus-within:shadow-[0_0_0_4px_var(--gold-soft)]';
+  'flex h-13 items-center rounded-control border bg-surface px-4 shadow-sm transition-[border-color,box-shadow] duration-(--dur-micro) focus-within:border-gold focus-within:shadow-[0_0_0_4px_var(--gold-soft)]';
 const bare = 'h-full min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-faint focus-visible:shadow-none focus-visible:outline-none';
 
 function Label({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
@@ -165,7 +165,7 @@ export function Choice({ selected, onClick, children, icon, description, role = 
       className={cn(
         'flex w-full items-center gap-3.5 rounded-control border px-4 py-3.5 text-left',
         'transition-[border-color,background-color,box-shadow] duration-(--dur-standard) ease-aurelle',
-        selected ? 'border-ink bg-surface shadow-md' : 'border-line bg-surface/60 hover:border-line-strong',
+        selected ? 'border-gold bg-surface-strong shadow-md ring-1 ring-gold' : 'border-line bg-surface/60 hover:border-line-strong',
         className,
       )}
     >
@@ -182,7 +182,7 @@ export function Choice({ selected, onClick, children, icon, description, role = 
         className={cn(
           'flex size-5.5 shrink-0 items-center justify-center border transition-colors',
           role === 'radio' ? 'rounded-full' : 'rounded-md',
-          selected ? 'border-ink bg-ink text-paper' : 'border-line-strong',
+          selected ? 'border-gold bg-gold text-on-gold' : 'border-line-strong',
         )}
         aria-hidden="true"
       >
@@ -202,7 +202,7 @@ export function Pill({ selected, onClick, children, icon }: { selected: boolean;
       className={cn(
         'inline-flex h-11 items-center gap-2 rounded-full border px-4 text-[0.9375rem]',
         'transition-[background-color,border-color,color] duration-(--dur-standard)',
-        selected ? 'border-ink bg-ink text-paper' : 'border-line bg-surface text-ink hover:border-line-strong',
+        selected ? 'border-gold bg-gold text-on-gold' : 'border-line bg-surface text-ink hover:border-line-strong',
       )}
     >
       {icon}
@@ -230,7 +230,7 @@ export function Switch({ checked, onChange, label, description }: { checked: boo
         onClick={() => onChange(!checked)}
         className={cn(
           'relative h-8 w-13 shrink-0 rounded-full transition-colors duration-(--dur-standard)',
-          checked ? 'bg-ink' : 'bg-line-strong',
+          checked ? 'bg-gold' : 'bg-line-strong',
         )}
       >
         <span

@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { Plus, Settings as SettingsIcon } from 'lucide-react';
 import { cn } from '../lib/cn.ts';
-import { Monogram, Wordmark } from '../ui/Monogram.tsx';
+import { LogoMark, Wordmark } from '../ui/Logo.tsx';
 import { StatusBanner } from '../ui/StatusBanner.tsx';
 import { Button } from '../ui/Button.tsx';
 import { CaptureProvider, useCapture } from '../features/capture/CaptureSheet.tsx';
@@ -25,7 +25,7 @@ function ShellLayout() {
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       <a
         href="#main"
-        className="sr-only z-50 rounded-control bg-ink px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-50 rounded-control bg-gold px-4 py-2 text-on-gold focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         Skip to content
       </a>
@@ -75,9 +75,9 @@ function TabBar({ onCapture }: { onCapture: () => void }) {
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-(--safe-bottom) lg:hidden"
+      className="fixed inset-x-3 bottom-[calc(var(--safe-bottom)+0.5rem)] z-40 mx-auto max-w-lg rounded-[1.75rem] glass bg-surface-strong shadow-lg lg:hidden"
     >
-      <div className="mx-auto grid h-(--tabbar-h) max-w-lg grid-cols-5 items-stretch px-2">
+      <div className="grid h-(--tabbar-h) grid-cols-5 items-stretch px-1.5">
         {left.map((item) => (
           <Tab key={item.to} item={item} />
         ))}
@@ -87,8 +87,8 @@ function TabBar({ onCapture }: { onCapture: () => void }) {
             onClick={onCapture}
             aria-label="Capture — add an expense, income or scan"
             className={cn(
-              '-mt-5 flex size-15 items-center justify-center rounded-full bg-gold text-on-gold',
-              'shadow-[0_6px_18px_-4px_color-mix(in_oklab,var(--gold)_65%,transparent)] ring-[5px] ring-paper',
+              '-mt-4 flex size-15 items-center justify-center rounded-[1.375rem] bg-[linear-gradient(140deg,var(--gold-2),var(--gold))] text-on-gold',
+              'shadow-(--glow) ring-4 ring-(--rim)',
               'transition-transform duration-(--dur-micro) ease-aurelle active:scale-95',
             )}
           >
@@ -113,7 +113,7 @@ function Tab({ item }: { item: NavItem }) {
         cn(
           'relative flex flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-medium tracking-[0.01em]',
           'transition-colors duration-(--dur-standard)',
-          isActive ? 'text-ink' : 'text-faint hover:text-muted',
+          isActive ? 'text-gold-ink' : 'text-muted hover:text-ink',
         )
       }
     >
@@ -121,12 +121,12 @@ function Tab({ item }: { item: NavItem }) {
         <>
           <span
             className={cn(
-              'absolute top-0 h-[2px] w-6 rounded-full bg-gold transition-opacity duration-(--dur-standard)',
+              'absolute top-1.5 h-8 w-12 rounded-full bg-gold-soft transition-opacity duration-(--dur-standard)',
               isActive ? 'opacity-100' : 'opacity-0',
             )}
             aria-hidden="true"
           />
-          <Icon className="size-[1.375rem]" strokeWidth={isActive ? 1.75 : 1.5} aria-hidden="true" />
+          <Icon className="relative size-[1.375rem]" strokeWidth={isActive ? 1.75 : 1.5} aria-hidden="true" />
           {item.label}
         </>
       )}
@@ -137,9 +137,9 @@ function Tab({ item }: { item: NavItem }) {
 function Rail({ onCapture }: { onCapture: () => void }) {
   const location = useLocation();
   return (
-    <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line px-5 py-8 lg:flex">
-      <NavLink to="/" className="mb-12 flex items-center gap-3 px-2" aria-label="AURELLE — Today">
-        <Monogram framed className="size-9 rounded-[0.6rem]" />
+    <aside className="sticky top-0 hidden h-dvh flex-col border-r border-(--rim) bg-surface px-5 py-8 lg:flex">
+      <NavLink to="/" className="mb-12 flex items-center gap-3 px-2" aria-label="Fintree — Today">
+        <LogoMark framed className="size-9" />
         <Wordmark />
       </NavLink>
 
@@ -155,7 +155,7 @@ function Rail({ onCapture }: { onCapture: () => void }) {
                 cn(
                   'group relative flex h-11 items-center gap-3 rounded-control px-3 text-[0.9375rem]',
                   'transition-colors duration-(--dur-standard)',
-                  isActive ? 'bg-surface font-medium text-ink shadow-sm' : 'text-muted hover:bg-sunken/60 hover:text-ink',
+                  isActive ? 'bg-gold-soft font-medium text-gold-ink' : 'text-muted hover:bg-sunken/60 hover:text-ink',
                 )
               }
             >
@@ -180,7 +180,7 @@ function Rail({ onCapture }: { onCapture: () => void }) {
           to="/settings"
           className={cn(
             'flex h-11 items-center gap-3 rounded-control px-3 text-[0.9375rem] transition-colors',
-            location.pathname.startsWith('/settings') ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:bg-sunken/60 hover:text-ink',
+            location.pathname.startsWith('/settings') ? 'bg-gold-soft text-gold-ink' : 'text-muted hover:bg-sunken/60 hover:text-ink',
           )}
         >
           <SettingsIcon className="size-5" strokeWidth={1.5} aria-hidden="true" />

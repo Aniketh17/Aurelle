@@ -15,7 +15,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const VARIANT: Record<Variant, string> = {
   // The gold thread: use one primary button per screen.
   primary:
-    'bg-gold text-on-gold shadow-sm hover:brightness-[1.04] active:brightness-95 disabled:bg-sunken disabled:text-faint disabled:shadow-none',
+    'bg-[linear-gradient(140deg,var(--gold-2),var(--gold))] text-on-gold shadow-(--glow) hover:brightness-[1.04] active:brightness-95 disabled:bg-none disabled:bg-sunken disabled:text-faint disabled:shadow-none',
   secondary:
     'bg-surface text-ink border border-line shadow-sm hover:border-line-strong active:bg-sunken disabled:text-faint',
   quiet: 'bg-transparent text-ink hover:bg-sunken/70 active:bg-sunken disabled:text-faint',

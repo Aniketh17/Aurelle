@@ -11,7 +11,7 @@ export interface OutboxItem {
 }
 
 export interface MetaItem {
-  key: 'sync_cursor' | 'signed_in' | 'device_label' | 'last_synced_at';
+  key: 'sync_cursor' | 'signed_in' | 'device_label' | 'last_synced_at' | 'last_export_at';
   value: unknown;
 }
 
@@ -31,7 +31,7 @@ export interface DraftItem {
 }
 
 /**
- * The device's local copy of AURELLE. The UI reads only from here (local-first);
+ * The device's local copy of Fintree. The UI reads only from here (local-first);
  * sync keeps it aligned with D1.
  */
 export class AurelleDB extends Dexie {

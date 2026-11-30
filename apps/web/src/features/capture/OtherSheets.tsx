@@ -287,11 +287,11 @@ export function BalanceCheckSheet({ open, onClose }: SheetProps) {
     });
 
   return (
-    <Sheet open={open} onClose={onClose} title="Balance check" description="Keep AURELLE in step with your bank app.">
+    <Sheet open={open} onClose={onClose} title="Balance check" description="Keep Fintree in step with your bank app.">
       <div className="flex flex-col gap-5 pt-3 pb-2">
         <AccountSelect label="Account" accounts={L.accounts} value={account} onChange={setAccount} />
         <div className="flex items-baseline justify-between rounded-control bg-sunken px-4 py-3">
-          <span className="type-body-sm text-muted">AURELLE says</span>
+          <span className="type-body-sm text-muted">Fintree says</span>
           <Amount cents={computed} />
         </div>
         <AmountField label="Your bank app says" large allowNegative autoFocus value={stated} onChange={setStated} error={stated && statedCents === null ? 'Use a number like 912.40.' : undefined} />

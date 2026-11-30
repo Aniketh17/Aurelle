@@ -112,7 +112,7 @@ export function ListPage() {
         aria-checked={i.status === 'in_cart'}
         aria-label={`${i.name} in cart`}
         onClick={() => void toggle(i)}
-        className={cn('flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors', i.status === 'in_cart' ? 'border-ink bg-ink text-paper' : 'border-line-strong')}
+        className={cn('flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors', i.status === 'in_cart' ? 'border-gold bg-gold text-on-gold' : 'border-line-strong')}
       >
         {i.status === 'in_cart' && <Check className="size-5" strokeWidth={2.5} />}
       </button>

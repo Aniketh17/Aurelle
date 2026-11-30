@@ -40,7 +40,7 @@ export function CategoryChips({
               onClick={() => onChange(c.id)}
               className={cn(
                 'flex h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[0.875rem] transition-colors',
-                selected ? 'border-ink bg-ink text-paper' : 'border-line bg-surface text-ink hover:border-line-strong',
+                selected ? 'border-gold bg-gold text-on-gold' : 'border-line bg-surface text-ink hover:border-line-strong',
               )}
             >
               <Icon className="size-4" strokeWidth={1.75} style={{ color: selected ? undefined : catColor(c.color) }} aria-hidden="true" />
@@ -114,7 +114,7 @@ export function PersonPicker({
                 setAdding(false);
                 onChange({ id: p.id, newName: '' });
               }}
-              className={cn('inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm', selected ? 'border-ink bg-ink text-paper' : 'border-line bg-surface')}
+              className={cn('inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm', selected ? 'border-gold bg-gold text-on-gold' : 'border-line bg-surface')}
             >
               {selected && <Check className="size-3.5" strokeWidth={2.5} aria-hidden="true" />}
               {p.name}
@@ -127,14 +127,14 @@ export function PersonPicker({
             setAdding(true);
             onChange({ id: null, newName: '' });
           }}
-          className={cn('inline-flex h-10 items-center gap-1.5 rounded-full border border-dashed px-3.5 text-sm', adding ? 'border-ink' : 'border-line-strong text-muted')}
+          className={cn('inline-flex h-10 items-center gap-1.5 rounded-full border border-dashed px-3.5 text-sm', adding ? 'border-gold' : 'border-line-strong text-muted')}
         >
           <Plus className="size-3.5" strokeWidth={2} aria-hidden="true" />
           Someone new
         </button>
       </div>
       {adding && (
-        <div className="mt-1 flex h-12 items-center gap-2 rounded-control border border-line bg-surface px-3 focus-within:border-ink">
+        <div className="mt-1 flex h-12 items-center gap-2 rounded-control border border-line bg-surface px-3 focus-within:border-gold">
           <UserRound className="size-4 text-faint" strokeWidth={1.5} aria-hidden="true" />
           <input
             aria-label="New person’s name"

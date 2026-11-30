@@ -20,7 +20,32 @@ Live app: https://aurelle.aurelle-api.workers.dev (deployed 2026-11-30).
 | 7 | Receipts & documents | **Complete** — deployed 2026-12-01 (report below) |
 | 8 | Recipes & meals | **Complete** — deployed 2026-12-01 (report below) |
 | 9 | Insights & intelligence | **Complete** — deployed 2026-12-01 (report below) |
-| 10 | Quality, security & release | Not started |
+| 10 | Quality, security & release | **Complete** — 2026-12-01 (report below), incl. Fintree rebrand + glass makeover (D-031) |
+
+---
+
+## Phase 10 — report (2026-12-01)
+
+**Implemented**
+- **Backup & restore (R10):** `GET /api/backup/export` (every table, ordered by dependency, as one JSON file); `POST /api/backup/restore` only into an empty database, validated row by row and applied in one atomic batch. Settings → **Your data**: full backup, transactions as CSV, restore (shown only while the app is empty). Today shows a **monthly backup** reminder (after the first month; 30 days since the last export).
+- **Fintree rebrand & glassmorphism makeover (D-031, owner request):** new name, sprout-from-a-coin logo and app icons, light "Grove" glass theme over a pastel mesh with a floating glass tab bar, glass cards/sheets/toasts, jade accents in place of black, Bricolage Grotesque + Geist; dark "Dusk" theme. Opaque fallbacks for reduced transparency / no backdrop-filter.
+- **Accessibility:** amounts expose their spoken value through screen-reader text (not `aria-label` on spans); jade and faint-ink tokens tuned to WCAG AA. `scripts/e2e/a11y.e2e.mjs` runs axe-core (WCAG 2.0/2.1/2.2 A+AA) over 15 screens × light/dark.
+- **Performance:** every route except Today is lazy-loaded (React Router `lazy`); main JS 742 → 724 KB raw / 219 KB gzip; screens 3–36 KB each; barcode (ZXing) and OCR (Tesseract) load only when used. All chunks are precached for offline use.
+- **Offline:** `scripts/e2e/offline.e2e.mjs` records an expense with the network off, sees it locally + queued, reconnects, and confirms a second device receives it.
+- **Security sweep:** API tests assert every data route returns 401 when signed out, every write needs the CSRF header (403), and responses are `no-store`, `DENY`-framed and `nosniff`.
+
+| Gate criterion | Status | Evidence |
+|---|---|---|
+| Backup round-trip restores identical books | ✅ | `apps/api/test/release.test.ts`: export → wipe → restore gives identical balance, spending and IOUs; second restore refused (409); malformed backups rejected atomically (400, 0 rows written) |
+| No critical accessibility violations | ✅ | axe-core: **0 violations** across 30 screen audits (was 18 before fixes) |
+| Works offline and syncs | ✅ | offline e2e passes; second device sees the offline expense |
+| No secrets shipped; dependencies audited | ✅ | `npm audit --omit=dev`: **0 vulnerabilities**. 4 moderate dev-only findings (minimatch ReDoS inside workbox-build, build time only; no non-breaking fix). Built `dist` scanned: no credentials; `.dev.vars` git-ignored |
+| Point-in-time recovery available | ✅ | `wrangler d1 time-travel info aurelle-db` returns a live bookmark (Free plan: 7 days) |
+| Design remains readable in light & dark | ✅ | `scripts/e2e/tour.e2e.mjs` screenshots reviewed (sign-in, Today, Money, Budgets, Lists, Pantry, Settings, Capture) |
+
+Tests: **269 passing** (core 135 · contracts 63 · api 47 · web 24) + 11 end-to-end scripts.
+
+**Known issues / later:** the visible name is Fintree but infrastructure keeps the `aurelle` names (Worker, URL `aurelle.aurelle-api.workers.dev`, cookies, IndexedDB) so the installed app and data keep working — renaming the Worker would change the URL and need re-install + sign-in. The Home Screen icon updates when the app is re-added. App lock (R14) and Web Push (R15) not built (owner chose minimal auth; in-app reminders only).
 
 ---
 

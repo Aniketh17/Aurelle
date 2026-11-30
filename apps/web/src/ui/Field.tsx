@@ -28,7 +28,7 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
         className={cn(
           'flex h-13 items-center rounded-control border bg-surface px-4 shadow-sm',
           'transition-[border-color,box-shadow] duration-(--dur-micro)',
-          'focus-within:border-ink focus-within:shadow-[0_0_0_4px_var(--gold-soft)]',
+          'focus-within:border-gold focus-within:shadow-[0_0_0_4px_var(--gold-soft)]',
           error ? 'border-critical' : 'border-line',
         )}
       >

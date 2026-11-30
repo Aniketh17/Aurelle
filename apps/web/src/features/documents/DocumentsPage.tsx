@@ -36,7 +36,7 @@ export function DocumentsPage() {
       </Button>
       {docs && docs.length === 0 ? (
         <EmptyState icon={<Receipt className="size-6" strokeWidth={1.5} />} title="Nothing filed yet" className="rise">
-          Photograph receipts and bills; AURELLE reads them on your phone and lets you attach or record them.
+          Photograph receipts and bills; Fintree reads them on your phone and lets you attach or record them.
         </EmptyState>
       ) : (
         <div className="flex flex-col gap-10">

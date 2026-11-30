@@ -1,8 +1,10 @@
-# AURELLE
+# Fintree
+
+*Grow your money, one day at a time.* (Codebase and infrastructure keep the original name `aurelle`.)
 
 A private, single-user, mobile-first PWA that connects personal finance, budgets, bills, money owed between friends, shopping, household inventory, recipes and receipts. Built for daily use in Auckland, New Zealand (NZD).
 
-> **Current state: Phase 1 — project foundation (implemented, awaiting first deploy).** The app shell, design system, sign-in, local database, sync and API run locally. Financial features start in Phase 2/3. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+> **Current state: all phases (0–10) complete and deployed** at `https://aurelle.aurelle-api.workers.dev`. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
 ## Stack
 React 19 · TypeScript · Vite · Tailwind CSS v4 · PWA (Workbox) · IndexedDB (Dexie) · Cloudflare Workers (Hono) · Cloudflare D1. Free tiers only; no bank integrations, no paid APIs.
@@ -38,7 +40,7 @@ Sign in with the `AURELLE_USERNAME` / `AURELLE_PASSWORD` from `apps/api/.dev.var
 | `npm run check` | typecheck + tests + production build |
 | `npm run build` | Builds the PWA into `apps/web/dist` |
 | `npm run deploy` | Builds and deploys the Worker + app to Cloudflare |
-| `node scripts/generate-icons.mjs` | Re-renders PNG app icons from the SVG monogram (needs `npx playwright install chromium`) |
+| `node scripts/generate-icons.mjs` | Re-renders PNG app icons from the SVG sprout mark (needs `npx playwright install chromium`) |
 
 ## First deploy (one time, ~10 minutes)
 Run these from the project root; Wrangler opens a browser for login.
@@ -55,7 +57,11 @@ npm run deploy                            # prints https://aurelle.<your-subdoma
 ```
 If this is your first Worker, Wrangler asks you to pick a free `workers.dev` subdomain.
 
-**On your iPhone:** open the URL in Safari → Share → **Add to Home Screen** → open AURELLE from the Home Screen → sign in once. (The Home Screen app has its own storage, separate from Safari — sign in inside the app.)
+**On your iPhone:** open the URL in Safari → Share → **Add to Home Screen** → open Fintree from the Home Screen → sign in once. (The Home Screen app has its own storage, separate from Safari — sign in inside the app.)
+
+**Backups:** Settings → Your data → *Download full backup* (Today reminds you monthly). Restore works only into an empty app. Cloudflare D1 Time Travel also keeps 7 days of point-in-time history: `npx wrangler d1 time-travel info aurelle-db`.
+
+**End-to-end scripts** (with `npm run dev` running): `node scripts/e2e/<name>.e2e.mjs <screenshot-dir>` — onboarding, money, dashboard, shopping, pantry, receipts, recipes, insights, offline, a11y (axe), tour (screenshots).
 
 To sign a device out: Settings → Sign out. To sign out every device: `npx wrangler d1 execute aurelle-db --remote --command "DELETE FROM devices"`. To change the password: `npx wrangler secret put AURELLE_PASSWORD`.
 

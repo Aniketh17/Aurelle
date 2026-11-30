@@ -142,7 +142,7 @@ export function StepBalance({ d, set, errors }: StepProps) {
           <DateField label="This balance is from" value={d.asOf} error={errors.asOf} onChange={(v) => set((x) => void (x.asOf = v))} />
         </div>
         <Explain>
-          This becomes your <strong className="text-ink">opening balance</strong> — the starting line of your ledger. AURELLE
+          This becomes your <strong className="text-ink">opening balance</strong> — the starting line of your ledger. Fintree
           never connects to your bank; from here on, your balance is this figure plus everything you record. You can
           correct it any time with a balance check.
         </Explain>
@@ -197,7 +197,7 @@ export function StepBalance({ d, set, errors }: StepProps) {
 export function StepIncome({ d, set, errors }: StepProps) {
   return (
     <>
-      <StepTitle title="How does money come in?">Knowing your paydays lets AURELLE plan spending until the next one.</StepTitle>
+      <StepTitle title="How does money come in?">Knowing your paydays lets Fintree plan spending until the next one.</StepTitle>
       <div role="radiogroup" aria-label="Income" className="flex flex-col gap-2.5">
         <Choice
           icon={<CalendarRange className="size-5" strokeWidth={1.5} />}
@@ -241,7 +241,7 @@ export function StepIncome({ d, set, errors }: StepProps) {
             Add another income
           </Button>
           <Explain summary="Is expected pay counted as money I have?">
-            No. Expected income is a forecast until it actually arrives and you record it. AURELLE uses paydays to know
+            No. Expected income is a forecast until it actually arrives and you record it. Fintree uses paydays to know
             how long your money has to last — never to spend money you don’t have yet.
           </Explain>
         </div>
@@ -311,7 +311,7 @@ export function StepBills({ d, set, errors }: StepProps) {
               />
               <Switch
                 label="The amount varies"
-                description="AURELLE will show it as an estimate (≈) until the real bill arrives."
+                description="Fintree will show it as an estimate (≈) until the real bill arrives."
                 checked={c.estimate}
                 onChange={(v) => set((x) => void (x.costs[i]!.estimate = v))}
               />
@@ -326,7 +326,7 @@ export function StepBills({ d, set, errors }: StepProps) {
       {d.costs.length > 0 && (
         <div className="mt-6">
           <Explain summary="Will these be counted as spent?">
-            Not until you pay them. These are <strong className="text-ink">scheduled obligations</strong>. AURELLE reminds
+            Not until you pay them. These are <strong className="text-ink">scheduled obligations</strong>. Fintree reminds
             you, sets the money aside in “safe to spend”, and only records an expense when you mark a bill as paid — so
             nothing is ever counted twice.
           </Explain>
@@ -380,7 +380,7 @@ export function StepBudgets({ d, set, errors }: StepProps) {
       </div>
       <div className="mt-6">
         <Explain>
-          A budget is a limit you set for a category over each {PERIOD_LABEL[period]}. AURELLE shows how much is left and
+          A budget is a limit you set for a category over each {PERIOD_LABEL[period]}. Fintree shows how much is left and
           warns you gently as you approach it. Rent and bills are handled separately as fixed costs.
         </Explain>
       </div>
@@ -397,7 +397,7 @@ export function StepBuffer({ d, set, errors }: StepProps) {
       <div className="flex flex-col gap-6">
         <AmountField label="Emergency buffer" large value={d.buffer} placeholder="0" error={errors.buffer} onChange={(v) => set((x) => void (x.buffer = v))} />
         <Explain>
-          “Safe to spend” subtracts this amount first. If your balance ever dips into the buffer, AURELLE tells you plainly
+          “Safe to spend” subtracts this amount first. If your balance ever dips into the buffer, Fintree tells you plainly
           rather than pretending the money is free.
         </Explain>
         <div className="rounded-card border border-line bg-surface p-5">
@@ -428,7 +428,7 @@ export function StepBuffer({ d, set, errors }: StepProps) {
 export function StepPantry({ d, set }: StepProps) {
   return (
     <>
-      <StepTitle title="Your pantry">AURELLE can keep track of food and household supplies, and suggest meals from what you have.</StepTitle>
+      <StepTitle title="Your pantry">Fintree can keep track of food and household supplies, and suggest meals from what you have.</StepTitle>
       <div role="radiogroup" aria-label="Pantry" className="flex flex-col gap-2.5">
         <Choice icon={<Refrigerator className="size-5" strokeWidth={1.5} />} selected={d.pantry === 'empty'} description="Items are added as you shop" onClick={() => set((x) => void (x.pantry = 'empty'))}>
           Start with an empty pantry
@@ -539,7 +539,7 @@ export function StepReview({ d, goTo }: StepProps) {
   const total = d.accounts.filter((a) => a.spendable).reduce((s, a) => s + cents(a.balance), 0);
   return (
     <>
-      <StepTitle title="Here’s your starting point.">Check everything — tap Edit to change anything before AURELLE creates your ledger.</StepTitle>
+      <StepTitle title="Here’s your starting point.">Check everything — tap Edit to change anything before Fintree creates your ledger.</StepTitle>
       <div className="rounded-card border border-line bg-surface p-5 shadow-sm sm:p-6">
         <Group title="Opening balance" step={1} goTo={goTo} tag={<Tag tone="actual">Actual</Tag>}>
           {d.accounts.map((a) => (

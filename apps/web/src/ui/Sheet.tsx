@@ -52,12 +52,12 @@ export function Sheet({ open, onClose, title, description, children, hideTitle, 
     >
       <div
         className={cn(
-          'relative max-h-[88dvh] overflow-y-auto rounded-t-card bg-surface shadow-lg sm:rounded-card',
+          'relative max-h-[88dvh] overflow-y-auto rounded-t-card border border-(--rim) bg-surface-strong shadow-lg backdrop-blur-2xl backdrop-saturate-150 sm:rounded-card',
           'pb-[calc(1.25rem+var(--safe-bottom))] sm:pb-6',
           className,
         )}
       >
-        <div className="sticky top-0 z-10 bg-surface/95 px-5 pt-2.5 pb-2 backdrop-blur-sm sm:px-6 sm:pt-5">
+        <div className="sticky top-0 z-10 bg-surface-strong px-5 pt-2.5 pb-2 backdrop-blur-xl sm:px-6 sm:pt-5">
           <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
           <div className="flex items-start justify-between gap-4">
             <div className={cn(hideTitle && 'sr-only')}>

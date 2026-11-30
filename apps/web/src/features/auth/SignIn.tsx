@@ -4,7 +4,7 @@ import { ApiError, NetworkError } from '../../data/api.ts';
 import { signIn } from '../../data/auth.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Field } from '../../ui/Field.tsx';
-import { Monogram, Wordmark } from '../../ui/Monogram.tsx';
+import { LogoMark, Wordmark } from '../../ui/Logo.tsx';
 
 /** Shown once per device (D-022). */
 export function SignIn() {
@@ -25,7 +25,7 @@ export function SignIn() {
     try {
       await signIn(username.trim(), password);
     } catch (err) {
-      if (err instanceof NetworkError) setError('Can’t reach AURELLE right now. Check your connection and try again.');
+      if (err instanceof NetworkError) setError('Can’t reach Fintree right now. Check your connection and try again.');
       else if (err instanceof ApiError) setError(err.message);
       else setError('Something went wrong. Please try again.');
       setBusy(false);
@@ -41,9 +41,9 @@ export function SignIn() {
       />
       <main className="rise relative w-full max-w-sm">
         <div className="mb-10 flex flex-col items-center text-center">
-          <Monogram framed className="size-[4.5rem] rounded-[1rem] shadow-lg" />
+          <LogoMark framed className="size-[4.5rem] rounded-[26%] shadow-lg" />
           <Wordmark className="mt-6 text-lg" />
-          <p className="mt-2 font-display text-[1.0625rem] text-muted italic">A private ledger, beautifully kept.</p>
+          <p className="mt-2 text-[1.0625rem] text-muted">Grow your money, one day at a time.</p>
         </div>
 
         <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
@@ -89,8 +89,8 @@ export function SignIn() {
 
 export function Splash() {
   return (
-    <div className="flex min-h-dvh items-center justify-center" role="status" aria-label="Opening AURELLE">
-      <Monogram framed className="size-14 animate-pulse rounded-[0.8rem]" />
+    <div className="flex min-h-dvh items-center justify-center" role="status" aria-label="Opening Fintree">
+      <LogoMark framed className="size-14 animate-pulse rounded-[26%]" />
     </div>
   );
 }

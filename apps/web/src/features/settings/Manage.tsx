@@ -221,7 +221,7 @@ function CategorySheet({ L, id, kind, onClose }: { L: LedgerData; id: string | '
                 aria-checked={color === x}
                 aria-label={x}
                 onClick={() => setColor(x)}
-                className={cn('size-9 rounded-full border-2', color === x ? 'border-ink' : 'border-transparent')}
+                className={cn('size-9 rounded-full border-2', color === x ? 'border-gold' : 'border-transparent')}
                 style={{ backgroundColor: catColor(x) }}
               />
             ))}
@@ -233,7 +233,7 @@ function CategorySheet({ L, id, kind, onClose }: { L: LedgerData; id: string | '
             {ICONS.map((x) => {
               const I = iconFor(x);
               return (
-                <button key={x} type="button" role="radio" aria-checked={icon === x} aria-label={x} onClick={() => setIcon(x)} className={cn('flex size-10 items-center justify-center rounded-full border', icon === x ? 'border-ink bg-surface' : 'border-line')}>
+                <button key={x} type="button" role="radio" aria-checked={icon === x} aria-label={x} onClick={() => setIcon(x)} className={cn('flex size-10 items-center justify-center rounded-full border', icon === x ? 'border-gold bg-gold-soft text-gold-ink' : 'border-line')}>
                   <I className="size-4.5" strokeWidth={1.5} style={{ color: catColor(color) }} />
                 </button>
               );

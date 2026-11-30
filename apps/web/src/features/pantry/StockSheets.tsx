@@ -9,7 +9,7 @@ import { AmountField, DateField, SelectField } from '../../ui/Inputs.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { UNIT_OPTIONS } from '../lists/ProductSheet.tsx';
-import { expiryLabel } from './PantryPage.tsx';
+import { expiryLabel } from './expiry.ts';
 
 const sameDimUnits = (u: Unit) => UNIT_OPTIONS.filter((o) => dimensionOf(o.value) === dimensionOf(u));
 

@@ -1,8 +1,17 @@
 # Changelog
 
-All notable changes to AURELLE. Format: [Keep a Changelog](https://keepachangelog.com/); dates in NZ time.
+All notable changes to Fintree (formerly AURELLE). Format: [Keep a Changelog](https://keepachangelog.com/); dates in NZ time.
 
 ## [Unreleased]
+
+### Changed — 2026-12-01 · Fintree (D-031)
+- Renamed the app to **Fintree**; new sprout-from-a-coin logo and app icons.
+- Glassmorphism makeover: light "Grove" theme (pastel mesh, glass cards, floating glass tab bar, glass sheets and toasts), "Dusk" dark theme, jade accents replace black, Bricolage Grotesque + Geist type.
+
+### Added — 2026-12-01 · Phase 10 (quality, security & release)
+- Full JSON backup, CSV export, restore into an empty app; monthly backup reminder on Today.
+- Accessibility audit (axe-core) with fixes — 0 WCAG AA violations; offline-sync and visual-tour e2e scripts.
+- Route-level code splitting; security sweep tests for every API route.
 
 ### Added — 2026-12-01 · Phase 9 (insights)
 - Traceable insights engine (sources + assumptions on every figure): comparisons, trends, grocery analysis, balance projection, affordability, weekly allowance, reimbursements.

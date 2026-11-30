@@ -81,7 +81,7 @@ export function ProductSheet({
           }
           if (r.category_hint === 'household') setCategory('household');
           setNote(`Found on ${r.source === 'openproductsfacts' ? 'Open Products Facts' : 'Open Food Facts'}${r.quantity_text ? ` · ${r.quantity_text}` : ''}. Check it’s right.`);
-        } else setNote('Not in the free product databases — name it once and AURELLE will remember it.');
+        } else setNote('Not in the free product databases — name it once and Fintree will remember it.');
       })
       .catch((err) => setNote(err instanceof NetworkError ? 'You’re offline — name it now; it’s remembered for next time.' : 'Lookup failed — name it yourself.'))
       .finally(() => setLoading(false));

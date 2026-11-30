@@ -310,7 +310,7 @@ export function ReceiptSheet({ open, onClose }: { open: boolean; onClose: () => 
                       <div className="mt-3 max-h-60 overflow-y-auto">
                         {lines.map((l, i) => (
                           <label key={i} className="flex items-center gap-3 border-b border-line py-2 last:border-b-0">
-                            <input type="checkbox" className="size-5 accent-[var(--ink)]" checked={l.include} onChange={(e) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, include: e.target.checked } : x)))} />
+                            <input type="checkbox" className="size-5 accent-[var(--gold)]" checked={l.include} onChange={(e) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, include: e.target.checked } : x)))} />
                             <span className="flex-1 truncate type-body-sm">{l.name}</span>
                             <Amount cents={l.cents} size="sm" tone="muted" />
                           </label>

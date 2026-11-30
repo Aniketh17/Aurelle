@@ -214,7 +214,7 @@ function MonthBars({ months }: { months: { month: { start: string }; spent: numb
       <div className="flex items-end gap-3" style={{ height: 110 }} role="img" aria-label={months.map((m) => `${m.month.start.slice(0, 7)}: spent ${formatMoney(m.spent)}, income ${formatMoney(m.income)}`).join('; ')}>
         {months.map((m) => (
           <div key={m.month.start} className="flex h-full flex-1 items-end justify-center gap-1">
-            <div className="w-1/2 rounded-t-[3px] bg-ink/75" style={{ height: `${Math.max(2, (m.spent / max) * 100)}%` }} />
+            <div className="w-1/2 rounded-t-[3px] bg-gold/80" style={{ height: `${Math.max(2, (m.spent / max) * 100)}%` }} />
             <div className="w-1/2 rounded-t-[3px] bg-positive/60" style={{ height: `${Math.max(2, (m.income / max) * 100)}%` }} />
           </div>
         ))}
@@ -225,7 +225,7 @@ function MonthBars({ months }: { months: { month: { start: string }; spent: numb
         ))}
       </figcaption>
       <p className="mt-2 type-caption font-normal text-muted">
-        <span className="mr-1 inline-block size-2 rounded-full bg-ink/75" /> spent <span className="mr-1 ml-3 inline-block size-2 rounded-full bg-positive/60" /> income
+        <span className="mr-1 inline-block size-2 rounded-full bg-gold/80" /> spent <span className="mr-1 ml-3 inline-block size-2 rounded-full bg-positive/60" /> income
       </p>
     </figure>
   );

@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
 
-const PAPER = '#F5F0E6';
+const PAPER = '#F2F7F5';
 
 export default defineConfig({
   define: {
@@ -18,8 +18,8 @@ export default defineConfig({
       injectRegister: false, // registered in src/main.tsx
       includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'theme-init.js'],
       manifest: {
-        name: 'AURELLE',
-        short_name: 'Aurelle',
+        name: 'Fintree',
+        short_name: 'Fintree',
         description: 'A private ledger for money, groceries and home.',
         lang: 'en-NZ',
         start_url: '/',

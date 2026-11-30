@@ -72,7 +72,7 @@ const ACTIONS: Action[] = [
   { label: 'Income', hint: 'Pay, or money that came in', icon: Landmark, request: { kind: 'income' } },
   { label: 'Someone paid for me', hint: 'You owe them your share', icon: HandCoins, request: { kind: 'someone-paid' } },
   { label: 'Transfer', hint: 'Between your accounts, e.g. cash out', icon: ArrowLeftRight, request: { kind: 'transfer' } },
-  { label: 'Balance check', hint: 'Match AURELLE to your bank app', icon: Scale, request: { kind: 'balance-check' } },
+  { label: 'Balance check', hint: 'Match Fintree to your bank app', icon: Scale, request: { kind: 'balance-check' } },
   { label: 'Scan receipt or bill', hint: 'Read on your phone, then attach or record', icon: Receipt, request: { kind: 'receipt' } },
 ];
 

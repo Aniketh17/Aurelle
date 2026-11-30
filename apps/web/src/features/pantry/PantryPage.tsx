@@ -1,3 +1,4 @@
+import { expiryLabel } from './expiry.ts';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Barcode, Plus, Refrigerator } from 'lucide-react';
@@ -15,16 +16,6 @@ import { Skeleton } from '../../ui/Skeleton.tsx';
 import { ProductSheet } from '../lists/ProductSheet.tsx';
 import { Scanner } from '../lists/Scanner.tsx';
 import { AddStockSheet, StockSheet } from './StockSheets.tsx';
-
-export function expiryLabel(expires: string | null, today: string): { text: string; tone: 'critical' | 'attention' | 'muted' } | null {
-  if (!expires) return null;
-  const n = daysBetween(today, expires);
-  if (n < 0) return { text: `Expired ${formatCalendarDate(expires)}`, tone: 'critical' };
-  if (n === 0) return { text: 'Expires today', tone: 'critical' };
-  if (n === 1) return { text: 'Expires tomorrow', tone: 'attention' };
-  if (n <= 3) return { text: `Expires in ${n} days`, tone: 'attention' };
-  return { text: `Use by ${formatCalendarDate(expires)}`, tone: 'muted' };
-}
 
 type Filter = 'all' | 'expiring' | 'low' | string;
 
@@ -87,7 +78,7 @@ export function PantryPage() {
                   role="radio"
                   aria-checked={filter === f.id}
                   onClick={() => setFilter(f.id)}
-                  className={cn('h-10 shrink-0 rounded-full border px-4 text-sm', filter === f.id ? 'border-ink bg-ink text-paper' : 'border-line bg-surface')}
+                  className={cn('h-10 shrink-0 rounded-full border px-4 text-sm', filter === f.id ? 'border-gold bg-gold text-on-gold' : 'border-line bg-surface')}
                 >
                   {f.name}
                 </button>

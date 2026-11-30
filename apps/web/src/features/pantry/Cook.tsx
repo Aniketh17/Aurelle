@@ -78,7 +78,7 @@ export function CookTab({ S, today }: { S: ShoppingData; today: string }) {
         className="mb-3"
       />
       <label className="mb-6 inline-flex items-center gap-2 type-body-sm text-muted">
-        <input type="checkbox" className="size-4.5 accent-[var(--ink)]" checked={quick} onChange={(e) => setQuick(e.target.checked)} /> 20 minutes or less
+        <input type="checkbox" className="size-4.5 accent-[var(--gold)]" checked={quick} onChange={(e) => setQuick(e.target.checked)} /> 20 minutes or less
       </label>
       {!hasPantry && <p className="mb-4 rounded-control bg-sunken px-4 py-3 type-body-sm text-muted">Your pantry is empty, so everything shows what you’d need to buy. Add what you have to see what you can make.</p>}
       {shown.length === 0 ? (
@@ -190,7 +190,7 @@ function RecipeSheet({ match, S, today, favourite, onClose }: { match: RecipeMat
           {cooking.length === 0 && <p className="type-body-sm text-muted">Nothing tracked in your pantry is used.</p>}
           {cooking.map((d, k) => (
             <label key={`${d.product_id}-${k}`} className="flex items-center gap-3 border-b border-line py-2">
-              <input type="checkbox" className="size-5 accent-[var(--ink)]" checked={!skip.has(k)} onChange={(e) => setSkip((s) => { const n = new Set(s); if (e.target.checked) n.delete(k); else n.add(k); return n; })} />
+              <input type="checkbox" className="size-5 accent-[var(--gold)]" checked={!skip.has(k)} onChange={(e) => setSkip((s) => { const n = new Set(s); if (e.target.checked) n.delete(k); else n.add(k); return n; })} />
               <span className="flex-1 type-body-sm">{d.label}</span>
             </label>
           ))}

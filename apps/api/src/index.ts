@@ -6,6 +6,7 @@ import { applyOps } from './ops.ts';
 import { readChanges } from './sync.ts';
 import { lookup } from './lookup.ts';
 import { files } from './files.ts';
+import { backup } from './backup.ts';
 import type { AppEnv } from './env.ts';
 
 export const app = new Hono<AppEnv>().basePath('/api');
@@ -67,6 +68,8 @@ app.use('/lookup/*', requireDevice);
 app.route('/lookup', lookup);
 app.use('/documents/*', requireDevice);
 app.route('/documents', files);
+app.use('/backup/*', requireDevice);
+app.route('/backup', backup);
 
 app.get('/changes', requireDevice, async (c) => c.json(await readChanges(c.env.DB, c.req.query('since'), c.req.query('limit'))));
 

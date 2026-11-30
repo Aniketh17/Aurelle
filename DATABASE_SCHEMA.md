@@ -168,4 +168,7 @@ Account balances, category spending, budget remaining, safe-to-spend, projection
 
 ## 7. Migration & export
 - Migrations: `apps/api/migrations/NNNN_name.sql`, applied with `wrangler d1 migrations apply`.
-- Export: every table → one JSON document `{ schema_version, exported_at, tables: {…} }` + optional CSV of transactions. Import validates schema_version and replays into an empty database.
+- Export / import: see "Backup format" below.
+
+## Backup format (Phase 10)
+`GET /api/backup/export` returns `{ "format": "aurelle-export", "version": 1, "migrations", "exported_at", "tables": { <table>: [rows…] } }` with every synced table in dependency order (receipt image bytes in `document_files` are excluded; operational tables `devices`, `rate_limits`, `sync_ops`, `change_log` are not exported). `POST /api/backup/restore` accepts that file only when `accounts` is empty, validates each row against the shared row schemas, and inserts everything in one D1 batch (all-or-nothing). No migration in Phase 10; remote is at **0009**.

@@ -87,7 +87,7 @@ export function Scanner({ open, onClose, onCode }: { open: boolean; onClose: () 
             <p className="type-body-sm text-muted">{error}</p>
           </div>
         ) : (
-          <div className="relative aspect-[4/3] overflow-hidden rounded-card bg-ink">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-card bg-[#0b1a1f]">
             <video ref={video} className="size-full object-cover" playsInline muted aria-label="Camera preview" />
             <div className="pointer-events-none absolute inset-x-10 top-1/2 h-24 -translate-y-1/2 rounded-xl border-2 border-gold/80 shadow-[0_0_0_999px_rgb(0_0_0/0.35)]" aria-hidden="true" />
           </div>

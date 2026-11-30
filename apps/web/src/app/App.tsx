@@ -6,35 +6,33 @@ import { startSyncTriggers } from '../data/sync.ts';
 import { useApplyTheme } from '../lib/theme.ts';
 import { SignIn, Splash } from '../features/auth/SignIn.tsx';
 import { TodayPage } from '../features/today/TodayPage.tsx';
-import { PantryPage } from '../features/pantry/PantryPage.tsx';
-import { ListsPage } from '../features/lists/ListsPage.tsx';
-import { ListPage } from '../features/lists/ListPage.tsx';
-import { MoneyPage } from '../features/money/MoneyPage.tsx';
-import { DocumentsPage } from '../features/documents/DocumentsPage.tsx';
-import { SettingsPage } from '../features/settings/SettingsPage.tsx';
-import { OnboardingFlow } from '../features/onboarding/OnboardingFlow.tsx';
 import { Skeleton } from '../ui/Skeleton.tsx';
 import { NotFound, RouteError } from './errors.tsx';
 import { Shell } from './Shell.tsx';
 
+// Today is in the main bundle; every other screen is its own chunk, fetched on first visit (and
+// precached by the service worker, so it still works offline).
+const page = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) => async () => ({ Component: (await load())[name] });
+
 const DesignPage = lazy(() => import('../features/design/DesignPage.tsx').then((m) => ({ default: m.DesignPage })));
 
 const router = createBrowserRouter([
-  { path: '/setup', element: <OnboardingFlow />, errorElement: <RouteError /> },
+  { path: '/setup', lazy: page(() => import('../features/onboarding/OnboardingFlow.tsx'), 'OnboardingFlow'), errorElement: <RouteError />, HydrateFallback: Splash },
   {
     element: <Shell />,
     errorElement: <RouteError />,
+    HydrateFallback: Splash,
     children: [
       {
         errorElement: <RouteError />,
         children: [
           { index: true, element: <TodayPage /> },
-          { path: 'money', element: <MoneyPage /> },
-          { path: 'money/documents', element: <DocumentsPage /> },
-          { path: 'lists', element: <ListsPage /> },
-          { path: 'lists/:id', element: <ListPage /> },
-          { path: 'pantry', element: <PantryPage /> },
-          { path: 'settings', element: <SettingsPage /> },
+          { path: 'money', lazy: page(() => import('../features/money/MoneyPage.tsx'), 'MoneyPage') },
+          { path: 'money/documents', lazy: page(() => import('../features/documents/DocumentsPage.tsx'), 'DocumentsPage') },
+          { path: 'lists', lazy: page(() => import('../features/lists/ListsPage.tsx'), 'ListsPage') },
+          { path: 'lists/:id', lazy: page(() => import('../features/lists/ListPage.tsx'), 'ListPage') },
+          { path: 'pantry', lazy: page(() => import('../features/pantry/PantryPage.tsx'), 'PantryPage') },
+          { path: 'settings', lazy: page(() => import('../features/settings/SettingsPage.tsx'), 'SettingsPage') },
           {
             path: 'settings/design',
             element: (

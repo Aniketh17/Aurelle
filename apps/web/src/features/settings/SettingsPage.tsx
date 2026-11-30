@@ -16,6 +16,7 @@ import { Section } from '../../ui/Section.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { AccountsSection, CategoriesSection } from './Manage.tsx';
+import { DataSection } from './DataSection.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 
 const THEMES = [
@@ -33,6 +34,7 @@ export function SettingsPage() {
         <MoneySection />
         <AccountsSection />
         <CategoriesSection />
+        <DataSection />
         <AppearanceSection />
         <DeviceSection />
         <SystemSection />
@@ -67,7 +69,7 @@ function ProfileSection() {
         }}
       >
         <Field
-          label="What should AURELLE call you?"
+          label="What should Fintree call you?"
           value={name}
           maxLength={60}
           autoComplete="nickname"

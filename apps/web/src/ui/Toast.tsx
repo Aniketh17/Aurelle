@@ -41,7 +41,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-2 px-4 bottom-[calc(var(--tabbar-h)+var(--safe-bottom)+0.75rem)] lg:bottom-6"
+        className="pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-2 px-4 bottom-[calc(var(--tabbar-h)+var(--safe-bottom)+1.5rem)] lg:bottom-6"
       >
         {items.map((t) => (
           <div
@@ -49,7 +49,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             role="status"
             className={cn(
               'rise pointer-events-auto flex min-h-12 w-full max-w-md items-center gap-3 rounded-control px-4 py-2.5 shadow-lg',
-              'bg-ink text-paper',
+              'glass text-ink',
             )}
           >
             {t.tone === 'critical' && <span className="size-1.5 shrink-0 rounded-full bg-critical" aria-hidden="true" />}
@@ -57,7 +57,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             {t.action && (
               <button
                 type="button"
-                className="-mr-1 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-gold hover:bg-white/10"
+                className="-mr-1 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-gold-ink hover:bg-gold-soft"
                 onClick={() => {
                   t.action!.onAction();
                   dismiss(t.id);

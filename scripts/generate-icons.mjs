@@ -1,4 +1,4 @@
-// Rasterises the SVG monogram into the PNG icons iOS and the web manifest need.
+// Rasterises the Fintree sprout mark into the PNG icons iOS and the web manifest need.
 // Run after changing apps/web/public/favicon.svg or apps/web/icon-src/maskable.svg:
 //   node scripts/generate-icons.mjs
 import { readFileSync, mkdirSync } from 'node:fs';

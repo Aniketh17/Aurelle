@@ -1,143 +1,157 @@
 /*
- * AURELLE design tokens — "Atelier" (light) / "Nocturne" (dark). D-015.
- * Source of truth: docs/04_DESIGN_DIRECTION.md. Components use these via Tailwind theme names.
+ * Fintree design tokens — "Grove" (light) / "Dusk" (dark). D-031 (owner request 2026-12-01).
+ * Light, airy glass over a soft pastel mesh; deep slate-teal ink (never black); jade brand.
+ * Token names are stable (e.g. --gold is the brand accent) so components need no renames.
  */
 
 :root {
   color-scheme: light;
 
-  --paper: #f5f0e6;
-  --surface: #fbf8f2;
-  --surface-sunken: #ece5d8;
-  --line: #ddd5c6;
-  --line-strong: #c9bfac;
+  --paper: #f2f7f5;
+  /* Soft mesh behind the glass (pastel, never neon) */
+  --mesh-1: #c4ecdc; /* mint */
+  --mesh-2: #d3e6fb; /* sky */
+  --mesh-3: #e6dcfb; /* lilac */
+  --mesh-4: #fde5d6; /* peach */
 
-  --ink: #1c1b18;
-  --ink-muted: #5e594f;
-  --ink-faint: #8a8478;
-  --on-gold: #1c1b18;
+  --surface: rgb(255 255 255 / 0.62);
+  --surface-strong: rgb(255 255 255 / 0.82);
+  --surface-solid: #ffffff;
+  --surface-sunken: rgb(29 70 64 / 0.06);
+  --line: rgb(29 52 56 / 0.1);
+  --line-strong: rgb(29 52 56 / 0.2);
+  --rim: rgb(255 255 255 / 0.85);
 
-  --gold: #a8844a;
-  --gold-soft: #e9dcc3;
-  --gold-ink: #7a5a2b;
+  --ink: #1d2f35;
+  --ink-muted: #556970;
+  --ink-faint: #627479;
+  --on-gold: #ffffff;
 
-  --positive: #56664f;
-  --positive-soft: #e3e6dc;
-  --attention: #a86a22;
-  --attention-soft: #f1e2cc;
-  --critical: #a4472f;
-  --critical-soft: #f1ddd6;
+  /* Brand: jade (named --gold for token stability) */
+  --gold: #0c8462;
+  --gold-2: #23b48c;
+  --gold-soft: rgb(35 180 140 / 0.14);
+  --gold-ink: #0b6e54;
 
-  /* Category palette (muted, tuned for both themes) */
-  --cat-olive: #7a7f4f;
-  --cat-clay: #b07356;
-  --cat-slate: #5f6f7f;
-  --cat-plum: #7d5a73;
-  --cat-ochre: #b58c3c;
-  --cat-teal: #557d78;
-  --cat-rose: #9a5f5f;
-  --cat-stone: #8b8478;
+  --positive: #237653;
+  --positive-soft: rgb(46 160 110 / 0.14);
+  --attention: #a3600e;
+  --attention-soft: rgb(240 170 70 / 0.2);
+  --critical: #b8402f;
+  --critical-soft: rgb(230 100 80 / 0.14);
 
-  --shadow-sm: 0 1px 2px rgb(28 27 24 / 0.06);
-  --shadow-md: 0 1px 2px rgb(28 27 24 / 0.05), 0 8px 24px rgb(28 27 24 / 0.07);
-  --shadow-lg: 0 2px 6px rgb(28 27 24 / 0.06), 0 24px 48px rgb(28 27 24 / 0.12);
+  --cat-olive: #4f9a5b;
+  --cat-clay: #df7556;
+  --cat-slate: #4f78b8;
+  --cat-plum: #9466c6;
+  --cat-ochre: #cf9126;
+  --cat-teal: #1f9c93;
+  --cat-rose: #d4607f;
+  --cat-stone: #7f8794;
 
-  --grain-opacity: 0.045;
-  --backdrop: rgb(28 27 24 / 0.32);
+  --shadow-sm: 0 1px 2px rgb(20 60 55 / 0.06);
+  --shadow-md: 0 1px 2px rgb(20 60 55 / 0.05), 0 12px 32px -8px rgb(20 60 55 / 0.14);
+  --shadow-lg: 0 2px 6px rgb(20 60 55 / 0.06), 0 28px 60px -12px rgb(20 60 55 / 0.22);
+  --glow: 0 10px 28px -6px rgb(13 138 103 / 0.45);
+
+  --glass-blur: 22px;
+  --backdrop: rgb(30 52 58 / 0.22);
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dur-micro: 120ms;
   --dur-standard: 200ms;
   --dur-sheet: 320ms;
 
-  --tabbar-h: 4.25rem;
+  --tabbar-h: 4.5rem;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-
-  --paper: #12110f;
-  --surface: #1b1a17;
-  --surface-sunken: #0c0b0a;
-  --line: #2c2a25;
-  --line-strong: #3d3a33;
-
-  --ink: #ede6d8;
-  --ink-muted: #a69e90;
-  --ink-faint: #6f695f;
-  --on-gold: #12110f;
-
-  --gold: #cba56a;
-  --gold-soft: #2e2618;
-  --gold-ink: #d9b77e;
-
-  --positive: #8fa285;
-  --positive-soft: #1f251d;
-  --attention: #d69a52;
-  --attention-soft: #2d2215;
-  --critical: #d27560;
-  --critical-soft: #2e1b16;
-
-  --cat-olive: #a3a872;
-  --cat-clay: #cf9275;
-  --cat-slate: #8a9bab;
-  --cat-plum: #a8839d;
-  --cat-ochre: #d1aa5c;
-  --cat-teal: #7fa7a1;
-  --cat-rose: #c08484;
-  --cat-stone: #a59e92;
-
-  --shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.02);
-  --shadow-md: 0 0 0 1px rgb(255 255 255 / 0.03), 0 12px 32px rgb(0 0 0 / 0.35);
-  --shadow-lg: 0 0 0 1px rgb(255 255 255 / 0.04), 0 24px 56px rgb(0 0 0 / 0.5);
-
-  --grain-opacity: 0.06;
-  --backdrop: rgb(0 0 0 / 0.55);
+  --paper: #0f1f27;
+  --mesh-1: #14524a;
+  --mesh-2: #1d3466;
+  --mesh-3: #3d2a5c;
+  --mesh-4: #0f4555;
+  --surface: rgb(255 255 255 / 0.08);
+  --surface-strong: rgb(30 48 58 / 0.86);
+  --surface-solid: #182a33;
+  --surface-sunken: rgb(255 255 255 / 0.06);
+  --line: rgb(255 255 255 / 0.1);
+  --line-strong: rgb(255 255 255 / 0.18);
+  --rim: rgb(255 255 255 / 0.14);
+  --ink: #eaf3f1;
+  --ink-muted: #a9bcbd;
+  --ink-faint: #8ea2a5;
+  --on-gold: #052a20;
+  --gold: #3dcca0;
+  --gold-2: #6fe0bc;
+  --gold-soft: rgb(61 204 160 / 0.16);
+  --gold-ink: #6fe0bc;
+  --positive: #74d4a8;
+  --positive-soft: rgb(116 212 168 / 0.14);
+  --attention: #f2b65c;
+  --attention-soft: rgb(242 182 92 / 0.16);
+  --critical: #ff8f7e;
+  --critical-soft: rgb(255 143 126 / 0.14);
+  --cat-olive: #8fcf8a;
+  --cat-clay: #f39a7c;
+  --cat-slate: #8fb2ea;
+  --cat-plum: #c3a0ee;
+  --cat-ochre: #f0c062;
+  --cat-teal: #62d1c6;
+  --cat-rose: #f29ab3;
+  --cat-stone: #b4bac4;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.2);
+  --shadow-md: 0 12px 32px -8px rgb(0 0 0 / 0.45);
+  --shadow-lg: 0 28px 60px -12px rgb(0 0 0 / 0.55);
+  --glow: 0 10px 28px -6px rgb(61 204 160 / 0.4);
+  --backdrop: rgb(5 15 20 / 0.5);
 }
 
 /* Follow the OS when no explicit theme is chosen. Kept in sync with the block above. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-
-    --paper: #12110f;
-    --surface: #1b1a17;
-    --surface-sunken: #0c0b0a;
-    --line: #2c2a25;
-    --line-strong: #3d3a33;
-
-    --ink: #ede6d8;
-    --ink-muted: #a69e90;
-    --ink-faint: #6f695f;
-    --on-gold: #12110f;
-
-    --gold: #cba56a;
-    --gold-soft: #2e2618;
-    --gold-ink: #d9b77e;
-
-    --positive: #8fa285;
-    --positive-soft: #1f251d;
-    --attention: #d69a52;
-    --attention-soft: #2d2215;
-    --critical: #d27560;
-    --critical-soft: #2e1b16;
-
-    --cat-olive: #a3a872;
-    --cat-clay: #cf9275;
-    --cat-slate: #8a9bab;
-    --cat-plum: #a8839d;
-    --cat-ochre: #d1aa5c;
-    --cat-teal: #7fa7a1;
-    --cat-rose: #c08484;
-    --cat-stone: #a59e92;
-
-    --shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.02);
-    --shadow-md: 0 0 0 1px rgb(255 255 255 / 0.03), 0 12px 32px rgb(0 0 0 / 0.35);
-    --shadow-lg: 0 0 0 1px rgb(255 255 255 / 0.04), 0 24px 56px rgb(0 0 0 / 0.5);
-
-    --grain-opacity: 0.06;
-    --backdrop: rgb(0 0 0 / 0.55);
+    --paper: #0f1f27;
+    --mesh-1: #14524a;
+    --mesh-2: #1d3466;
+    --mesh-3: #3d2a5c;
+    --mesh-4: #0f4555;
+    --surface: rgb(255 255 255 / 0.08);
+    --surface-strong: rgb(30 48 58 / 0.86);
+    --surface-solid: #182a33;
+    --surface-sunken: rgb(255 255 255 / 0.06);
+    --line: rgb(255 255 255 / 0.1);
+    --line-strong: rgb(255 255 255 / 0.18);
+    --rim: rgb(255 255 255 / 0.14);
+    --ink: #eaf3f1;
+    --ink-muted: #a9bcbd;
+    --ink-faint: #8ea2a5;
+    --on-gold: #052a20;
+    --gold: #3dcca0;
+    --gold-2: #6fe0bc;
+    --gold-soft: rgb(61 204 160 / 0.16);
+    --gold-ink: #6fe0bc;
+    --positive: #74d4a8;
+    --positive-soft: rgb(116 212 168 / 0.14);
+    --attention: #f2b65c;
+    --attention-soft: rgb(242 182 92 / 0.16);
+    --critical: #ff8f7e;
+    --critical-soft: rgb(255 143 126 / 0.14);
+    --cat-olive: #8fcf8a;
+    --cat-clay: #f39a7c;
+    --cat-slate: #8fb2ea;
+    --cat-plum: #c3a0ee;
+    --cat-ochre: #f0c062;
+    --cat-teal: #62d1c6;
+    --cat-rose: #f29ab3;
+    --cat-stone: #b4bac4;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.2);
+    --shadow-md: 0 12px 32px -8px rgb(0 0 0 / 0.45);
+    --shadow-lg: 0 28px 60px -12px rgb(0 0 0 / 0.55);
+    --glow: 0 10px 28px -6px rgb(61 204 160 / 0.4);
+    --backdrop: rgb(5 15 20 / 0.5);
   }
 }

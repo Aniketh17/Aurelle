@@ -143,7 +143,7 @@ function Activity({ L }: { L: LedgerData }) {
 
   return (
     <>
-      <label className="mb-6 flex h-12 items-center gap-2.5 rounded-control border border-line bg-surface px-4 shadow-sm focus-within:border-ink">
+      <label className="mb-6 flex h-12 items-center gap-2.5 rounded-control border border-line bg-surface px-4 shadow-sm focus-within:border-gold">
         <Search className="size-4.5 text-faint" strokeWidth={1.5} aria-hidden="true" />
         <span className="sr-only">Search activity</span>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search activity" className="h-full flex-1 bg-transparent outline-none focus-visible:shadow-none focus-visible:outline-none" />
@@ -324,7 +324,7 @@ function Bills({ L, today }: { L: LedgerData; today: string }) {
       >
         {active.length === 0 ? (
           <EmptyState icon={<CalendarClock className="size-6" strokeWidth={1.5} />} title="No bills yet" className="py-8">
-            Add rent, power or subscriptions so AURELLE can set money aside before they’re due.
+            Add rent, power or subscriptions so Fintree can set money aside before they’re due.
           </EmptyState>
         ) : (
           active.map((s) => {

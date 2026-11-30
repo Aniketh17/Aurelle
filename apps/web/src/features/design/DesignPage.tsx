@@ -6,7 +6,7 @@ import { Button, IconButton } from '../../ui/Button.tsx';
 import { EmptyState } from '../../ui/EmptyState.tsx';
 import { Field } from '../../ui/Field.tsx';
 import { Glyph, ListRow } from '../../ui/ListRow.tsx';
-import { Monogram, Wordmark } from '../../ui/Monogram.tsx';
+import { LogoMark, Wordmark } from '../../ui/Logo.tsx';
 import { Ribbon } from '../../ui/Ribbon.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
@@ -40,8 +40,8 @@ export function DesignPage() {
       <div className="flex flex-col gap-14">
         <Section title="Mark">
           <div className="flex items-center gap-6 pt-5">
-            <Monogram framed className="size-20 rounded-[1.1rem] shadow-md" />
-            <Monogram className="size-16 text-ink" />
+            <LogoMark framed className="size-20 rounded-[26%] shadow-md" />
+            <LogoMark className="size-16" />
             <Wordmark className="text-xl" />
           </div>
         </Section>

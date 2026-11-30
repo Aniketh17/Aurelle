@@ -46,7 +46,8 @@ export function Amount({ cents, kind = 'actual', size = 'md', tone = 'ink', sign
 
   if (!display) {
     return (
-      <span className={cn(SIZE[size], TONE[tone], forecast && 'italic', 'whitespace-nowrap', className)} aria-label={spoken}>
+      <span className={cn(SIZE[size], TONE[tone], forecast && 'italic', 'whitespace-nowrap', className)}>
+        <span className="sr-only">{spoken}</span>
         <span aria-hidden="true">
           {forecast && <span className="mr-0.5 not-italic opacity-70">≈</span>}
           {sign}
@@ -60,8 +61,8 @@ export function Amount({ cents, kind = 'actual', size = 'md', tone = 'ink', sign
   return (
     <span
       className={cn(SIZE[size], TONE[tone], 'inline-flex items-start whitespace-nowrap tabular', forecast && 'italic', className)}
-      aria-label={spoken}
     >
+      <span className="sr-only">{spoken}</span>
       <span aria-hidden="true" className="contents">
         {forecast && <span className="mr-1 self-center text-[0.5em] not-italic text-muted">≈</span>}
         {sign && <span className="mr-0.5 font-light">{sign}</span>}

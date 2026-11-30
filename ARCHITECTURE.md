@@ -1,4 +1,4 @@
-# AURELLE — Technical Architecture
+# Fintree (codebase: AURELLE) — Technical Architecture
 
 > **Status: Phase 1 implemented** (foundation: shell, sign-in, local DB, ops/sync, API, D1). Exact dependency versions are pinned in each `package.json` (installed 2026-11-30, Node 24). Sections marked *(planned)* are not built yet.
 
@@ -112,7 +112,10 @@ Sources: [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/), [
 **Portability:** SQLite schema + plain SQL + full JSON export ⇒ can move to any SQLite host / self-hosted server. The only Cloudflare-specific code is the Worker entry and D1 binding (thin adapter).
 
 ## 8. Backup & recovery
-1. Full JSON export (Settings → Data), with a monthly reminder on Today.
-2. D1 Time Travel point-in-time restore (retention on Free plan to be verified in Phase 1).
+1. Full JSON export (Settings → Your data → `GET /api/backup/export`), with a monthly reminder on Today. CSV of transactions is built on the device.
+2. D1 Time Travel point-in-time restore — verified 2026-12-01 (Free plan: 7 days).
 3. Each device's IndexedDB holds a full copy — a second line of defence.
-4. Import into an empty DB restores everything (tested in Phase 10).
+4. `POST /api/backup/restore` into an empty DB restores everything in one atomic batch (round-trip tested in `apps/api/test/release.test.ts`).
+
+## 9. Front-end delivery
+Today ships in the main bundle; every other route is a lazy chunk (React Router `lazy`), and ZXing/Tesseract load on first use. The service worker precaches all chunks, so lazy screens still open offline. Glass surfaces (`.glass`, `bg-surface`) fall back to opaque under `prefers-reduced-transparency` or without `backdrop-filter`.

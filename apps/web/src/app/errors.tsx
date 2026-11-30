@@ -12,7 +12,7 @@ function Fallback({ detail }: { detail?: string }) {
         title="Something went off script"
         action={
           <Button variant="primary" onClick={() => window.location.reload()}>
-            Reload AURELLE
+            Reload Fintree
           </Button>
         }
       >
@@ -56,7 +56,7 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, { error
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('AURELLE crashed', error, info.componentStack);
+    console.error('Fintree crashed', error, info.componentStack);
   }
 
   override render() {

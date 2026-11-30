@@ -1,5 +1,4 @@
-@import '@fontsource-variable/newsreader/opsz.css';
-@import '@fontsource-variable/newsreader/opsz-italic.css';
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
 @import '@fontsource-variable/geist/wght.css';
 @import 'tailwindcss';
 @import './tokens.css';
@@ -9,8 +8,10 @@
   --color-*: initial;
   --color-transparent: transparent;
   --color-current: currentColor;
+  --color-white: #ffffff;
   --color-paper: var(--paper);
   --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
   --color-sunken: var(--surface-sunken);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
@@ -36,12 +37,12 @@
   --color-cat-rose: var(--cat-rose);
   --color-cat-stone: var(--cat-stone);
 
-  --font-display: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --radius-chip: 0.5rem;
-  --radius-control: 0.875rem;
-  --radius-card: 1.375rem;
+  --radius-chip: 0.75rem;
+  --radius-control: 1.125rem;
+  --radius-card: 1.75rem;
 
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
@@ -50,29 +51,29 @@
   --ease-aurelle: var(--ease);
 }
 
-/* Type scale (docs/04_DESIGN_DIRECTION.md §3). */
+/* Type scale — Bricolage Grotesque for display & figures, Geist for interface text. */
 @utility type-display-xl {
   font-family: var(--font-display);
   font-size: 3.5rem;
-  line-height: 1.07;
-  font-weight: 380;
-  letter-spacing: -0.02em;
-  font-variation-settings: 'opsz' 72;
+  line-height: 1.02;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  font-variation-settings: 'opsz' 96;
 }
 @utility type-display-l {
   font-family: var(--font-display);
-  font-size: 2.5rem;
-  line-height: 1.1;
-  font-weight: 400;
-  letter-spacing: -0.015em;
-  font-variation-settings: 'opsz' 60;
+  font-size: 2.375rem;
+  line-height: 1.08;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  font-variation-settings: 'opsz' 72;
 }
 @utility type-display-m {
   font-family: var(--font-display);
-  font-size: 1.75rem;
-  line-height: 1.2;
-  font-weight: 430;
-  letter-spacing: -0.01em;
+  font-size: 1.625rem;
+  line-height: 1.18;
+  font-weight: 620;
+  letter-spacing: -0.02em;
   font-variation-settings: 'opsz' 36;
 }
 @utility type-title {
@@ -99,8 +100,8 @@
 @utility type-overline {
   font-size: 0.6875rem;
   line-height: 1.27;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  font-weight: 650;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -108,8 +109,13 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-@utility hairline {
-  border-color: var(--line);
+/* The glass material: translucent fill, blur, saturation and a bright rim. */
+@utility glass {
+  background-color: var(--surface);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+  border: 1px solid var(--rim);
+  box-shadow: inset 0 1px 0 var(--rim), var(--shadow-md);
 }
 
 @layer base {
@@ -130,18 +136,22 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    font-feature-settings: 'ss01' on;
   }
 
-  /* Paper grain: a barely-there texture that keeps flat colour from feeling digital. */
+  /* Soft pastel mesh that the glass refracts — fixed, so content scrolls over it. */
   body::before {
     content: '';
     position: fixed;
-    inset: 0;
+    inset: -10%;
     pointer-events: none;
     z-index: 0;
-    opacity: var(--grain-opacity);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background:
+      radial-gradient(55% 40% at 10% 6%, var(--mesh-1) 0%, transparent 70%),
+      radial-gradient(55% 42% at 95% 18%, var(--mesh-2) 0%, transparent 72%),
+      radial-gradient(60% 45% at 85% 80%, var(--mesh-3) 0%, transparent 72%),
+      radial-gradient(55% 40% at 5% 95%, var(--mesh-4) 0%, transparent 70%),
+      var(--paper);
+    filter: saturate(110%);
   }
 
   #root {
@@ -156,10 +166,9 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--ink);
+    outline: 2px solid var(--gold);
     outline-offset: 2px;
-    box-shadow: 0 0 0 5px var(--gold-soft);
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
   }
 
   button,
@@ -191,6 +200,24 @@
   }
 }
 
+/* Any surface is glass. Opaque fallbacks: no backdrop support, or the user asked for less transparency. */
+.bg-surface {
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+  border-color: var(--rim);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --surface: var(--surface-solid);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --surface: var(--surface-solid);
+    --surface-strong: var(--surface-solid);
+  }
+}
+
 /* Entrance used for page content: a short rise + fade, staggered via --i. */
 @keyframes rise {
   from {
@@ -213,6 +240,8 @@
 }
 .aurelle-sheet::backdrop {
   background: var(--backdrop);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 .aurelle-sheet[open] {
   animation: sheet-in var(--dur-sheet) var(--ease);

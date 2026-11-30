@@ -1,4 +1,17 @@
-# AURELLE — Design Direction (Phase 0 proposal)
+# Fintree — Design Direction
+
+> **Current direction (D-031, 2026-12-01): "Grove" glass.** This supersedes the Phase 0 "Atelier/Nocturne" proposal kept below for history.
+>
+> - **Name & mark:** *Fintree* — finance that grows. The mark is a sprout rising from a coin (seed), white on a jade glass tile with a soft top-left highlight; the wordmark is lowercase **fin**<span>tree</span> in Bricolage Grotesque with "tree" in jade. Friendly and rounded on purpose, not a corporate monogram.
+> - **Material:** content sits on translucent glass cards (white ≈62 %, 22 px blur, 170 % saturation, bright 1 px rim, soft teal-tinted shadow) over a fixed pastel mesh (mint, sky, lilac, peach). Glass is used for cards, the floating tab bar, sheets and toasts, never stacked deeply. Text always sits on a fill opaque enough for WCAG AA.
+> - **Colour:** ink is deep slate-teal `#1d2f35` (never black); brand jade `#0d8a67` → `#23b48c` gradient for the primary action and the capture button; semantic positive/attention/critical unchanged in meaning. Selected chips, toggles and checkboxes are jade, not black. Dark "Dusk" uses deep blue-teal paper `#0f1f27`, darker mesh and mint `#3dcca0`.
+> - **Type:** Bricolage Grotesque Variable (opsz) for display and big figures; Geist Variable for interface text.
+> - **Accessibility:** `prefers-reduced-transparency` and no-backdrop-filter browsers get opaque surfaces; `prefers-reduced-motion` honoured; 16 px minimum input size; jade focus ring.
+> - **No** neon glows, heavy gradients on text or skeuomorphic chrome.
+
+---
+
+## Historical: Phase 0 proposal
 
 > Starting point for Claude Design exploration. Final tokens are locked only after you approve a direction; after that, changing them requires approval (Rule 9).
 > Guided by: Anthropic *frontend-design* (distinctive, non-generic aesthetics), Vercel *web-design-guidelines* (accessibility, interaction, forms, motion), Vercel *react-best-practices* (component architecture & performance, applied at implementation).

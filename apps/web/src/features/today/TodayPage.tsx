@@ -1,9 +1,11 @@
 import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
-import { ChevronRight, Scale } from 'lucide-react';
+import { ChevronRight, Download, Scale } from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../../data/db.ts';
 import { daysBetween, expiringSoon, formatCalendarDate, formatMoney, formatQty, live, lowStock, myShare, partOfDay, recentTransactions, todayIn, type Occurrence } from '@aurelle/core';
 import { useShopping } from '../../data/shopping.ts';
-import { expiryLabel } from '../pantry/PantryPage.tsx';
+import { expiryLabel } from '../pantry/expiry.ts';
 import type { SettingsRow } from '@aurelle/contracts';
 import { STEPS, type Draft } from '../onboarding/draft.ts';
 import { useOnboardingDraft, useSettingsState } from '../../data/hooks.ts';
@@ -53,7 +55,7 @@ function SetupInvitation() {
       <Aureole />
       <p className="type-overline text-gold-ink">{resuming ? 'Pick up where you left off' : 'Your ledger begins here'}</p>
       <h2 className="mt-3 max-w-[22ch] type-display-m text-balance">
-        {resuming ? `You’re on step ${step + 1} of ${STEPS.length}: ${STEPS[step]}.` : 'Tell AURELLE where you stand, and this page will answer the rest.'}
+        {resuming ? `You’re on step ${step + 1} of ${STEPS.length}: ${STEPS[step]}.` : 'Tell Fintree where you stand, and this page will answer the rest.'}
       </h2>
       <p className="mt-3 max-w-[44ch] type-body-sm text-muted">
         Your starting balance, pay, bills and budgets — about five minutes. Only the first two questions are needed; nothing
@@ -89,6 +91,10 @@ function OverviewBody({ L, d, settings }: { L: LedgerData; d: Dashboard; setting
   const lastCheck = live(L.checks).map((c) => c.date).sort().at(-1) ?? live(L.txns).filter((t) => t.kind === 'opening_balance').map((t) => t.date).sort()[0];
   const checkAge = lastCheck ? daysBetween(lastCheck, today) : 0;
   const checkDue = checkAge >= settings.balance_check_interval_days;
+  // R10: a gentle monthly nudge to download a backup (only after the first month of use).
+  const lastExport = useLiveQuery(async () => ((await db.meta.get('last_export_at'))?.value as string | undefined) ?? null, []);
+  const since = (iso: string | null | undefined) => (iso ? daysBetween(iso.slice(0, 10), today) : Infinity);
+  const backupDue = lastExport !== undefined && since(settings.onboarding_completed_at) >= 30 && since(lastExport) >= 30;
 
   const attention = d.occ.filter((o) => o.status === 'overdue' || o.status === 'due');
   const upcoming = d.occ.filter((o) => o.status === 'upcoming' && daysBetween(today, o.due_date) <= 13);
@@ -179,6 +185,18 @@ function OverviewBody({ L, d, settings }: { L: LedgerData; d: Dashboard; setting
             <span className="block type-body-sm text-muted">Last done {checkAge} days ago — 30 seconds keeps everything accurate.</span>
           </span>
         </button>
+      )}
+
+      {backupDue && (
+        <Link to="/settings#data" className="rise mb-10 flex w-full items-center gap-3.5 rounded-card border border-line bg-surface p-4 text-left shadow-sm" style={i(2)}>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gold-soft text-gold-ink">
+            <Download className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <span className="flex-1">
+            <span className="block text-[0.9375rem] font-medium">Monthly backup</span>
+            <span className="block type-body-sm text-muted">{lastExport ? 'It’s been a month since your last backup.' : 'You haven’t saved a backup yet.'} One tap, kept in your Files.</span>
+          </span>
+        </Link>
       )}
 
       {attention.length > 0 && (
