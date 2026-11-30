@@ -217,6 +217,91 @@ export const PlannedExpenseRow = z.object({
 });
 export type PlannedExpenseRow = z.infer<typeof PlannedExpenseRow>;
 
+export const UnitEnum = z.enum(['g', 'kg', 'ml', 'l', 'each']);
+
+export const ProductRow = z.object({
+  id: Id,
+  name: z.string(),
+  brand: z.string().nullable(),
+  barcode: z.string().nullable(),
+  product_category: z.string(),
+  expense_category_id: Id.nullable(),
+  unit: UnitEnum,
+  pack_qty: z.number().nullable(),
+  pack_unit: UnitEnum.nullable(),
+  low_stock_threshold: z.number().nullable(),
+  default_location_id: Id.nullable(),
+  external_source: z.string().nullable(),
+  ...std,
+});
+export type ProductRow = z.infer<typeof ProductRow>;
+
+export const ShoppingListRow = z.object({
+  id: Id,
+  name: z.string(),
+  store_id: Id.nullable(),
+  budget_cents: Cents.nullable(),
+  status: z.enum(['active', 'completed', 'archived']),
+  completed_at: z.string().nullable(),
+  ...std,
+});
+export type ShoppingListRow = z.infer<typeof ShoppingListRow>;
+
+export const ListItemRow = z.object({
+  id: Id,
+  list_id: Id,
+  product_id: Id.nullable(),
+  name: z.string(),
+  quantity: z.number(),
+  unit: UnitEnum,
+  priority: z.enum(['need', 'low', 'out', 'optional']),
+  status: z.enum(['open', 'in_cart', 'bought', 'skipped']),
+  expected_price_cents: Cents.nullable(),
+  actual_price_cents: Cents.nullable(),
+  purchase_item_id: Id.nullable(),
+  source: z.enum(['manual', 'low_stock', 'recipe', 'scan']),
+  sort_order: z.number().int(),
+  ...std,
+});
+export type ListItemRow = z.infer<typeof ListItemRow>;
+
+export const PurchaseRow = z.object({
+  id: Id,
+  transaction_id: Id,
+  list_id: Id.nullable(),
+  store_id: Id.nullable(),
+  date: CalendarDate,
+  total_cents: Cents,
+  ...std,
+});
+export type PurchaseRow = z.infer<typeof PurchaseRow>;
+
+export const PurchaseItemRow = z.object({
+  id: Id,
+  purchase_id: Id,
+  product_id: Id.nullable(),
+  name: z.string(),
+  quantity: z.number(),
+  unit: UnitEnum,
+  line_total_cents: Cents,
+  category_id: Id,
+  ...std,
+});
+export type PurchaseItemRow = z.infer<typeof PurchaseItemRow>;
+
+export const PriceObservationRow = z.object({
+  id: Id,
+  product_id: Id,
+  store_id: Id.nullable(),
+  price_cents: Cents,
+  quantity: z.number(),
+  unit: UnitEnum,
+  observed_on: CalendarDate,
+  source: z.enum(['checkout', 'receipt', 'manual']),
+  ...std,
+});
+export type PriceObservationRow = z.infer<typeof PriceObservationRow>;
+
 /** Tables the client mirrors, with their row schemas. Extended phase by phase. */
 export const ROW_SCHEMAS = {
   settings: SettingsRow,
@@ -234,6 +319,12 @@ export const ROW_SCHEMAS = {
   occurrence_states: OccurrenceStateRow,
   balance_checks: BalanceCheckRow,
   planned_expenses: PlannedExpenseRow,
+  products: ProductRow,
+  shopping_lists: ShoppingListRow,
+  list_items: ListItemRow,
+  purchases: PurchaseRow,
+  purchase_items: PurchaseItemRow,
+  price_observations: PriceObservationRow,
 } as const;
 
 export const SyncedTable = z.enum([
@@ -252,6 +343,12 @@ export const SyncedTable = z.enum([
   'occurrence_states',
   'balance_checks',
   'planned_expenses',
+  'products',
+  'shopping_lists',
+  'list_items',
+  'purchases',
+  'purchase_items',
+  'price_observations',
 ]);
 export type SyncedTable = z.infer<typeof SyncedTable>;
 

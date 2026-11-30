@@ -291,6 +291,79 @@ describe('budgets and planned purchases', () => {
   });
 });
 
+describe('shopping: list → checkout (Phase 5 gate)', () => {
+  async function setup() {
+    const store = db.live('stores')[0]!.id;
+    await run('product.upsert', { id: 'milk', name: 'Milk 2L', brand: null, barcode: '9414111000016', product_category: 'dairy', expense_category_id: 'groceries', unit: 'l', pack_qty: 2, pack_unit: 'l', external_source: null });
+    await run('product.upsert', { id: 'soap', name: 'Dish soap', brand: null, barcode: null, product_category: 'household', expense_category_id: 'household', unit: 'each', pack_qty: null, pack_unit: null, external_source: null });
+    await run('list.upsert', { id: 'L1', name: 'Weekly shop', store_id: store, budget_cents: 9000, status: 'active' });
+    const item = (id: string, product: string | null, name: string, qty: number, unit: 'l' | 'each' | 'kg') =>
+      run('list_item.upsert', { id, list_id: 'L1', product_id: product, name, quantity: qty, unit, priority: 'need', status: 'in_cart', expected_price_cents: null, actual_price_cents: null, source: 'manual' });
+    await item('i1', 'milk', 'Milk 2L', 2, 'l');
+    await item('i2', 'soap', 'Dish soap', 1, 'each');
+    await item('i3', null, 'Bananas', 1, 'kg');
+    return store;
+  }
+  const payload = (store: string, extra: Partial<OpOf<'checkout'>['payload']> = {}): OpOf<'checkout'>['payload'] => ({
+    purchase_id: 'P1',
+    txn_id: 'T1',
+    list_id: 'L1',
+    store_id: store,
+    merchant: { id: merchantId('Pak’nSave')!, name: 'Pak’nSave' },
+    account_id: bank,
+    date: '2026-12-05',
+    items: [
+      { id: 'pi1', list_item_id: 'i1', product_id: 'milk', name: 'Milk 2L', quantity: 2, unit: 'l', line_total_cents: 450, category_id: 'groceries', price_observation_id: 'po1' },
+      { id: 'pi2', list_item_id: 'i2', product_id: 'soap', name: 'Dish soap', quantity: 1, unit: 'each', line_total_cents: 399, category_id: 'household', price_observation_id: 'po2' },
+      { id: 'pi3', list_item_id: 'i3', product_id: null, name: 'Bananas', quantity: 1, unit: 'kg', line_total_cents: 349, category_id: 'groceries', price_observation_id: null },
+    ],
+    adjustment_cents: 0,
+    adjustment_category_id: null,
+    total_cents: 1198,
+    ...extra,
+  });
+
+  it('creates exactly one expense, split by category, and marks the list bought', async () => {
+    const store = await setup();
+    const before = db.live('transactions').length;
+    await run('checkout', payload(store));
+    const txns = db.live('transactions');
+    expect(txns.length).toBe(before + 1);
+    expect((await db.get('transactions', 'T1'))!).toMatchObject({ kind: 'expense', amount_cents: -1198, source: 'checkout' });
+    const s = spendingByCategory(ledger(), ...DEC);
+    expect(s.get('groceries')).toBe(450 + 349);
+    expect(s.get('household')).toBe(399);
+    expect(db.live('list_items').every((i) => i.status === 'bought')).toBe(true);
+    expect(db.live('price_observations').map((p) => p.product_id).sort()).toEqual(['milk', 'soap']);
+    expect(db.live('purchase_items')).toHaveLength(3);
+  });
+
+  it('a retried or repeated checkout can never record the shop twice', async () => {
+    const store = await setup();
+    await run('checkout', payload(store));
+    await rejects('checkout', payload(store), /already recorded/);
+    await rejects('checkout', payload(store, { purchase_id: 'P2', txn_id: 'T2' }), /already bought/);
+    expect(db.live('transactions').filter((t) => t.source === 'checkout')).toHaveLength(1);
+  });
+
+  it('a bag fee or discount is folded in so the expense equals the receipt', async () => {
+    const store = await setup();
+    await run('checkout', payload(store, { adjustment_cents: -100, adjustment_category_id: null, total_cents: 1098 }));
+    expect((await db.get('transactions', 'T1'))!.amount_cents).toBe(-1098);
+    expect(totalSpending(ledger(), ...DEC)).toBe(1098);
+  });
+
+  it('rejects totals that don’t add up', async () => {
+    const store = await setup();
+    expect(() => Operation.parse({ op_id: uid(), client_time: NOW, type: 'checkout', payload: payload(store, { total_cents: 999 }) })).toThrow(/add up/);
+  });
+
+  it('barcodes are unique per product', async () => {
+    await setup();
+    await rejects('product.upsert', { id: 'milk2', name: 'Other', brand: null, barcode: '9414111000016', product_category: 'dairy', expense_category_id: 'groceries', unit: 'l', pack_qty: null, pack_unit: null, external_source: null }, /already belongs/);
+  });
+});
+
 describe('categories, schedules and accounts', () => {
   it('creates and renames categories; built-ins keep their kind', async () => {
     await run('category.upsert', { id: 'pets', name: 'Pets', kind: 'expense', grp: 'lifestyle', icon: 'CircleDashed', color: 'clay' });

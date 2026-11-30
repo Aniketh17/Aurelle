@@ -572,6 +572,157 @@ export async function planOp(op: Operation, r: Reader, now: string): Promise<Mut
       return [m('planned_expenses', ex ? bump(ex, fields, now) : { id: p.id, ...fields, ...fresh(now) })];
     }
 
+    case 'product.upsert': {
+      const p = op.payload;
+      if (p.expense_category_id) await liveCategory(r, p.expense_category_id);
+      if (p.barcode) {
+        const clash = (await r.where('products', 'barcode', p.barcode)).find((x) => !x.deleted_at && x.id !== p.id);
+        if (clash) throw new Rejection(`That barcode already belongs to “${clash.name}”.`);
+      }
+      const ex = await r.get('products', p.id);
+      const fields = {
+        name: p.name,
+        brand: p.brand,
+        barcode: p.barcode,
+        product_category: p.product_category,
+        expense_category_id: p.expense_category_id,
+        unit: p.unit,
+        pack_qty: p.pack_qty,
+        pack_unit: p.pack_unit,
+        external_source: p.external_source,
+      };
+      return [
+        m(
+          'products',
+          ex ? bump(ex, { ...fields, deleted_at: null }, now) : { id: p.id, ...fields, low_stock_threshold: null, default_location_id: null, ...fresh(now) },
+        ),
+      ];
+    }
+
+    case 'list.upsert': {
+      const p = op.payload;
+      if (p.store_id) await need(r.get('stores', p.store_id), 'That store no longer exists.');
+      const ex = await r.get('shopping_lists', p.id);
+      const completed_at = p.status === 'completed' ? (ex?.completed_at ?? now) : null;
+      const fields = { name: p.name, store_id: p.store_id, budget_cents: p.budget_cents, status: p.status, completed_at };
+      return [m('shopping_lists', ex ? bump(ex, fields, now) : { id: p.id, ...fields, ...fresh(now) })];
+    }
+
+    case 'list_item.upsert': {
+      const p = op.payload;
+      const list = await need(r.get('shopping_lists', p.list_id), 'That list no longer exists.');
+      if (list.status !== 'active') throw new Rejection('That list is closed.');
+      if (p.product_id) await need(r.get('products', p.product_id), 'That product no longer exists.');
+      const ex = await r.get('list_items', p.id);
+      if (ex?.status === 'bought') throw new Rejection('That item was already bought.');
+      const siblings = ex ? [] : await r.where('list_items', 'list_id', p.list_id);
+      const fields = {
+        list_id: p.list_id,
+        product_id: p.product_id,
+        name: p.name,
+        quantity: p.quantity,
+        unit: p.unit,
+        priority: p.priority,
+        status: p.status,
+        expected_price_cents: p.expected_price_cents,
+        actual_price_cents: p.actual_price_cents,
+        source: p.source,
+      };
+      return [m('list_items', ex ? bump(ex, { ...fields, deleted_at: null }, now) : { id: p.id, ...fields, purchase_item_id: null, sort_order: siblings.length, ...fresh(now) })];
+    }
+
+    case 'list_item.delete': {
+      const it = await need(r.get('list_items', op.payload.id), 'That item no longer exists.');
+      if (it.status === 'bought') throw new Rejection('Bought items stay in the shop’s history.');
+      return [m('list_items', bump(it, { deleted_at: now }, now))];
+    }
+
+    case 'checkout': {
+      const p = op.payload;
+      if ((await r.get('purchases', p.purchase_id)) || (await r.get('transactions', p.txn_id))) throw new Rejection('This shop was already recorded.');
+      await liveAccount(r, p.account_id);
+      if (p.store_id) await need(r.get('stores', p.store_id), 'That store no longer exists.');
+      if (p.list_id) await need(r.get('shopping_lists', p.list_id), 'That list no longer exists.');
+      const out: Mutation[] = [];
+
+      // Attribution: one expense, lines grouped by category (items + any adjustment).
+      const byCat = new Map<string, number>();
+      for (const it of p.items) {
+        const c = await liveCategory(r, it.category_id);
+        if (c.kind !== 'expense') throw new Rejection(`“${c.name}” is not a spending category.`);
+        byCat.set(it.category_id, (byCat.get(it.category_id) ?? 0) + it.line_total_cents);
+        if (it.product_id) await need(r.get('products', it.product_id), 'A product in this shop no longer exists.');
+      }
+      if (p.adjustment_cents !== 0) {
+        const cat = p.adjustment_category_id ?? [...byCat.entries()].sort((a, b) => b[1] - a[1])[0]![0];
+        byCat.set(cat, (byCat.get(cat) ?? 0) + p.adjustment_cents);
+      }
+      const lines: LineIn[] = [...byCat.entries()]
+        .filter(([, cents]) => cents !== 0)
+        .map(([category_id, amount_cents], i) => {
+          if (amount_cents < 0) throw new Rejection('A discount is larger than the items it applies to.');
+          return { id: `${p.txn_id}-l${i}`.slice(0, 64), category_id, person_id: null, amount_cents };
+        });
+
+      const merchant = await merchantMutation(r, p.merchant, lines, p.account_id, p.date, now);
+      if (merchant.mutation) out.push(merchant.mutation);
+      const txn: TransactionRow = {
+        id: p.txn_id,
+        account_id: p.account_id,
+        date: p.date,
+        kind: 'expense',
+        amount_cents: -p.total_cents,
+        merchant_id: merchant.id,
+        description: p.merchant ? null : 'Shopping',
+        transfer_group_id: null,
+        refund_of_id: null,
+        source: 'checkout',
+        op_id: op.op_id,
+        ...fresh(now),
+      };
+      const lineRowsOut = lineRows(txn, lines, null, now).lines;
+      engineCheck(txn, lineRowsOut);
+      out.push(m('transactions', txn), ...lineRowsOut.map((x) => m('transaction_lines', x)));
+      out.push(m('purchases', { id: p.purchase_id, transaction_id: txn.id, list_id: p.list_id, store_id: p.store_id, date: p.date, total_cents: p.total_cents, ...fresh(now) }));
+
+      for (const it of p.items) {
+        out.push(
+          m('purchase_items', {
+            id: it.id,
+            purchase_id: p.purchase_id,
+            product_id: it.product_id,
+            name: it.name,
+            quantity: it.quantity,
+            unit: it.unit,
+            line_total_cents: it.line_total_cents,
+            category_id: it.category_id,
+            ...fresh(now),
+          }),
+        );
+        if (it.product_id && it.price_observation_id && it.line_total_cents > 0) {
+          out.push(
+            m('price_observations', {
+              id: it.price_observation_id,
+              product_id: it.product_id,
+              store_id: p.store_id,
+              price_cents: it.line_total_cents,
+              quantity: it.quantity,
+              unit: it.unit,
+              observed_on: p.date,
+              source: 'checkout',
+              ...fresh(now),
+            }),
+          );
+        }
+        if (it.list_item_id) {
+          const li = await need(r.get('list_items', it.list_item_id), 'A list item no longer exists.');
+          if (li.status === 'bought') throw new Rejection(`“${li.name}” was already bought.`);
+          out.push(m('list_items', bump(li, { status: 'bought', actual_price_cents: it.line_total_cents, purchase_item_id: it.id }, now)));
+        }
+      }
+      return out;
+    }
+
     case 'account.update': {
       const p = op.payload;
       const a = await need(r.get('accounts', p.id), 'That account no longer exists.');

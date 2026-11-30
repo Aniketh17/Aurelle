@@ -42,6 +42,12 @@ export class AurelleDB extends Dexie {
   occurrence_states!: EntityTable<RowOf<'occurrence_states'>, 'id'>;
   balance_checks!: EntityTable<RowOf<'balance_checks'>, 'id'>;
   planned_expenses!: EntityTable<RowOf<'planned_expenses'>, 'id'>;
+  products!: EntityTable<RowOf<'products'>, 'id'>;
+  shopping_lists!: EntityTable<RowOf<'shopping_lists'>, 'id'>;
+  list_items!: EntityTable<RowOf<'list_items'>, 'id'>;
+  purchases!: EntityTable<RowOf<'purchases'>, 'id'>;
+  purchase_items!: EntityTable<RowOf<'purchase_items'>, 'id'>;
+  price_observations!: EntityTable<RowOf<'price_observations'>, 'id'>;
   outbox!: EntityTable<OutboxItem, 'op_id'>;
   meta!: EntityTable<MetaItem, 'key'>;
   drafts!: EntityTable<DraftItem, 'key'>;
@@ -73,6 +79,14 @@ export class AurelleDB extends Dexie {
       transactions: 'id, account_id, date, kind, transfer_group_id',
     });
     this.version(4).stores({ planned_expenses: 'id, date, status' });
+    this.version(5).stores({
+      products: 'id, name, barcode',
+      shopping_lists: 'id, status',
+      list_items: 'id, list_id, product_id, status',
+      purchases: 'id, transaction_id, list_id, date',
+      purchase_items: 'id, purchase_id, product_id',
+      price_observations: 'id, product_id, observed_on',
+    });
   }
 }
 
@@ -86,6 +100,7 @@ export function syncedTable(name: string) {
 export const SYNCED_TABLE_NAMES: SyncedTable[] = [
   'settings', 'accounts', 'categories', 'transactions', 'schedules', 'budgets', 'stores',
   'people', 'merchants', 'transaction_lines', 'ious', 'settlements', 'occurrence_states', 'balance_checks', 'planned_expenses',
+  'products', 'shopping_lists', 'list_items', 'purchases', 'purchase_items', 'price_observations',
 ];
 
 export async function getMeta<T>(key: MetaItem['key']): Promise<T | undefined> {

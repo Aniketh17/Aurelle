@@ -209,6 +209,86 @@ export const PlannedUpsertPayload = z
   .strict();
 
 /* ------------------------------------------------------------------ */
+/* Shopping (Phase 5)                                                  */
+/* ------------------------------------------------------------------ */
+
+const Unit = z.enum(['g', 'kg', 'ml', 'l', 'each']);
+const Qty = z.number().positive().max(1_000_000);
+
+export const ProductUpsertPayload = z
+  .object({
+    id: Id,
+    name: z.string().trim().min(1).max(80),
+    brand: z.string().trim().max(60).nullable(),
+    barcode: z.string().regex(/^\d{6,14}$/).nullable(),
+    product_category: z.string().max(30),
+    expense_category_id: Id.nullable(),
+    unit: Unit,
+    pack_qty: Qty.nullable(),
+    pack_unit: Unit.nullable(),
+    external_source: z.string().max(30).nullable(),
+  })
+  .strict();
+export type ProductUpsertPayload = z.infer<typeof ProductUpsertPayload>;
+
+export const ListUpsertPayload = z
+  .object({ id: Id, name, store_id: Id.nullable(), budget_cents: PositiveCents.nullable(), status: z.enum(['active', 'completed', 'archived']) })
+  .strict();
+
+export const ListItemUpsertPayload = z
+  .object({
+    id: Id,
+    list_id: Id,
+    product_id: Id.nullable(),
+    name: z.string().trim().min(1).max(80),
+    quantity: Qty,
+    unit: Unit,
+    priority: z.enum(['need', 'low', 'out', 'optional']),
+    status: z.enum(['open', 'in_cart', 'skipped']),
+    expected_price_cents: NonNegativeCents.nullable(),
+    actual_price_cents: NonNegativeCents.nullable(),
+    source: z.enum(['manual', 'low_stock', 'recipe', 'scan']),
+  })
+  .strict();
+export type ListItemUpsertPayload = z.infer<typeof ListItemUpsertPayload>;
+
+/** One controlled workflow: one expense + itemised purchase + prices + list updates (brief §4B). */
+export const CheckoutPayload = z
+  .object({
+    purchase_id: Id,
+    txn_id: Id,
+    list_id: Id.nullable(),
+    store_id: Id.nullable(),
+    merchant: MerchantIn.nullable(),
+    account_id: Id,
+    date: CalendarDate,
+    items: z
+      .array(
+        z.object({
+          id: Id,
+          list_item_id: Id.nullable(),
+          product_id: Id.nullable(),
+          name: z.string().trim().min(1).max(80),
+          quantity: Qty,
+          unit: Unit,
+          line_total_cents: NonNegativeCents,
+          category_id: Id,
+          price_observation_id: Id.nullable(),
+        }),
+      )
+      .min(1)
+      .max(200),
+    /** Receipt total − Σ items (bag fees, discounts, rounding). Can be negative. */
+    adjustment_cents: Cents,
+    adjustment_category_id: Id.nullable(),
+    /** What left the account. Must equal Σ items + adjustment. */
+    total_cents: PositiveCents,
+  })
+  .strict()
+  .refine((p) => p.items.reduce((s, i) => s + i.line_total_cents, 0) + p.adjustment_cents === p.total_cents, 'Items and adjustment must add up to the total paid.');
+export type CheckoutPayload = z.infer<typeof CheckoutPayload>;
+
+/* ------------------------------------------------------------------ */
 /* The operation union                                                 */
 /* ------------------------------------------------------------------ */
 
@@ -236,6 +316,11 @@ export const Operation = z.discriminatedUnion('type', [
   op('account.update', AccountUpdatePayload),
   op('budget.set', BudgetSetPayload),
   op('planned.upsert', PlannedUpsertPayload),
+  op('product.upsert', ProductUpsertPayload),
+  op('list.upsert', ListUpsertPayload),
+  op('list_item.upsert', ListItemUpsertPayload),
+  op('list_item.delete', IdPayload),
+  op('checkout', CheckoutPayload),
 ]);
 export type Operation = z.infer<typeof Operation>;
 export type OperationType = Operation['type'];

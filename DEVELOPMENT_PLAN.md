@@ -15,7 +15,7 @@ Live app: https://aurelle.aurelle-api.workers.dev (deployed 2026-11-30).
 | 2 | Onboarding & user baseline | **Complete** — deployed 2026-11-30 (report below) |
 | 3 | Financial engine | **Complete** — deployed 2026-11-30 (report below) |
 | 4 | Financial dashboard | **Complete** — deployed 2026-11-30 (report below) |
-| 5 | Shopping management | Not started |
+| 5 | Shopping management | **Complete** — deployed 2026-11-30 (report below) |
 | 6 | Household inventory | Not started |
 | 7 | Receipts & documents | Not started |
 | 8 | Recipes & meals | Not started |
@@ -23,6 +23,23 @@ Live app: https://aurelle.aurelle-api.workers.dev (deployed 2026-11-30).
 | 10 | Quality, security & release | Not started |
 
 ---
+
+## Phase 5 — report (2026-11-30)
+
+**Implemented**
+- Core `units.ts`: g/kg/ml/L/each with exact in-dimension conversion, friendly formatting, pack-size parsing ("6 x 330ml", "1,5 kg", "12 pack"), unit prices.
+- Migration 0006: products (unique barcode), shopping_lists, list_items (need/low/out/optional × open/in_cart/bought/skipped), purchases (one per transaction, UNIQUE), purchase_items, price_observations, server-only barcode_cache.
+- Operations `product.upsert`, `list.upsert`, `list_item.upsert/delete`, and **`checkout`**: one atomic operation → ONE expense with lines grouped by category (bag fees/discounts folded in so it equals the receipt), the itemised purchase, price history, list items marked bought. Refuses a repeated purchase/transaction id AND items already bought (so a double tap with fresh ids still can't duplicate).
+- Worker `GET /api/lookup/barcode/:code` (signed-in only): Open Food Facts → Open Products Facts fallback, custom User-Agent, 30-day D1 cache; only the barcode number leaves AURELLE.
+- UI: Lists (active lists with expected totals, new list with store and spend limit, past shops), list in shop mode (sticky totals: list / in cart / limit or groceries budget left; add by typing with product suggestions or by scanning; big tick targets; priority groups; item editor with quantity, units, expected & actual price), barcode scanner (native BarcodeDetector or lazy-loaded ZXing on iPhone; manual entry; camera-denied guidance), product confirmation from lookup, checkout sheet (prices, receipt total, difference explained, nothing saved before Confirm).
+
+| Gate criterion | Status | Evidence |
+|---|---|---|
+| A completed purchase correctly creates a financial transaction without duplication | ✅ | contracts: checkout → exactly one expense split by category; retry with same ids refused; retry with new ids refused (“already bought”); totals must add up. api: same on real D1 incl. idempotent retry. `scripts/e2e/shopping.e2e.mjs`: list of 3 → checkout with $0.20 bag fee, **Confirm double-tapped** → exactly **1** expense ($10.18) |
+
+Tests: **206 passing** (core 101 · contracts 51 · api 33 · web 21) + 4 end-to-end scripts. Remote D1 at migration 0006.
+
+**Known issues:** free-text items (no product) are categorised as Groceries at checkout; pantry stocking from checkout comes with Phase 6; real-camera scanning can only be verified on the iPhone.
 
 ## Phase 4 — report (2026-11-30)
 

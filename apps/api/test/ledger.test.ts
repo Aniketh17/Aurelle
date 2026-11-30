@@ -108,6 +108,33 @@ describe('a month of real life, end to end on D1', () => {
     for (const t of ['transaction_lines', 'ious', 'settlements', 'occurrence_states', 'balance_checks', 'people', 'merchants']) expect(tables).toContain(t);
   });
 
+  it('a shopping checkout writes one expense and every related row on D1, exactly once', async () => {
+    await ok('product.upsert', { id: 'milk', name: 'Milk 2L', brand: null, barcode: '9414111000016', product_category: 'dairy', expense_category_id: 'groceries', unit: 'l', pack_qty: 2, pack_unit: 'l', external_source: null });
+    await ok('list.upsert', { id: 'L1', name: 'Weekly', store_id: p.shopping.stores[0]!.id, budget_cents: 9000, status: 'active' });
+    await ok('list_item.upsert', { id: 'li1', list_id: 'L1', product_id: 'milk', name: 'Milk 2L', quantity: 2, unit: 'l', priority: 'low', status: 'in_cart', expected_price_cents: 450, actual_price_cents: null, source: 'manual' });
+    const checkout = {
+      purchase_id: 'P1',
+      txn_id: 'T-shop',
+      list_id: 'L1',
+      store_id: p.shopping.stores[0]!.id,
+      merchant: { id: merchantId('Pak’nSave')!, name: 'Pak’nSave' },
+      account_id: bank,
+      date: '2026-12-12',
+      items: [{ id: 'pi1', list_item_id: 'li1', product_id: 'milk', name: 'Milk 2L', quantity: 2, unit: 'l', line_total_cents: 450, category_id: 'groceries', price_observation_id: 'po1' }],
+      adjustment_cents: 0,
+      adjustment_category_id: null,
+      total_cents: 450,
+    };
+    const before = ((await all('transactions')) as { id: string }[]).length;
+    await ok('checkout', checkout);
+    const again = await c.push([opEnvelope('checkout', checkout)], cookie);
+    expect(again.results[0]!.status).toBe('rejected');
+    expect(((await all('transactions')) as { id: string }[]).length).toBe(before + 1);
+    expect(await all('purchases')).toHaveLength(1);
+    expect(((await all('list_items')) as { status: string }[])[0]!.status).toBe('bought');
+    expect(await all('price_observations')).toHaveLength(1);
+  });
+
   it('refuses deleting an expense whose shares were repaid', async () => {
     const res = await c.push([opEnvelope('txn.delete', { id: meal })], cookie);
     expect(res.results[0]).toMatchObject({ status: 'rejected', error: expect.stringMatching(/paid back/) });

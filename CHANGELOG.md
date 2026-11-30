@@ -4,6 +4,11 @@ All notable changes to AURELLE. Format: [Keep a Changelog](https://keepachangelo
 
 ## [Unreleased]
 
+### Added — 2026-11-30 · Phase 5 (shopping)
+- Units engine; products, lists, purchases, price history (migration 0006); single-operation checkout that records one expense.
+- Barcode lookup via the Worker (Open Food/Products Facts, cached) and camera scanning (ZXing on iPhone).
+- Lists, shop mode with live totals, checkout sheet, shopping history.
+
 ### Added — 2026-11-30 · Phase 4 (financial dashboard)
 - Safe-to-spend with itemised breakdown and assumptions; Today dashboard (budgets ribbon, bills, recent, weekly spending).
 - Budgets tab with progress and versioned budget editing; planned purchases (migration 0004); account and category management in Settings.
