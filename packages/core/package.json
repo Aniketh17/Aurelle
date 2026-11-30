@@ -1,0 +1,14 @@
+{
+  "name": "@aurelle/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AURELLE domain engine: pure, dependency-free TypeScript (money, dates, ids; financial engine from Phase 3).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

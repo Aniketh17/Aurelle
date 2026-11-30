@@ -1,0 +1,293 @@
+/**
+ * Operation-level tests: every scenario runs through the shared planner (exactly as on the
+ * phone and the server) and is then checked with the core financial engine.
+ */
+import { beforeEach, describe, expect, it } from 'vitest';
+import { balance, peopleBalances, spendingByCategory, totalIncome, totalSpending, type Ledger } from '@aurelle/core';
+import { Operation, type OpOf, type OperationType } from './ops.ts';
+import { Rejection, iouIdForLine, merchantId, occurrenceStateId, planOp } from './planner.ts';
+import { MemoryStore, samplePayload } from './testing.ts';
+
+let db: MemoryStore;
+let n = 0;
+const uid = () => `01937a2b-${String(++n).padStart(4, '0')}-7000-8000-000000000000`;
+const NOW = '2026-12-01T09:00:00.000Z';
+
+async function run<T extends OperationType>(type: T, payload: OpOf<T>['payload']) {
+  const op = Operation.parse({ op_id: uid(), client_time: NOW, type, payload });
+  const muts = await planOp(op, db, NOW);
+  db.apply(muts);
+  return muts;
+}
+async function rejects<T extends OperationType>(type: T, payload: OpOf<T>['payload'], msg: RegExp) {
+  const op = Operation.parse({ op_id: uid(), client_time: NOW, type, payload });
+  await expect(planOp(op, db, NOW)).rejects.toThrow(msg);
+  await expect(planOp(op, db, NOW)).rejects.toBeInstanceOf(Rejection);
+}
+
+const ledger = (): Ledger => ({
+  txns: db.all('transactions'),
+  lines: db.all('transaction_lines'),
+  ious: db.all('ious'),
+  settlements: db.all('settlements'),
+});
+const DEC = ['2026-12-01', '2026-12-31'] as const;
+
+let bank: string;
+let cash: string;
+let rent: string;
+
+beforeEach(async () => {
+  db = new MemoryStore();
+  for (const c of (await import('./categories.ts')).SYSTEM_CATEGORIES)
+    db.apply([{ table: 'categories', row: { ...c, sort_order: 0, is_system: 1, archived_at: null, created_at: NOW, updated_at: NOW, deleted_at: null, version: 1 } } as never]);
+  const p = samplePayload();
+  await run('onboarding.complete', p);
+  bank = p.accounts[0]!.id;
+  cash = p.accounts[1]!.id;
+  rent = p.schedules.find((s) => s.name === 'Rent')!.id;
+});
+
+const expense = (amount: number, lines: { cat?: string; person?: string; amount: number }[], extra: Partial<OpOf<'txn.record'>['payload']> = {}) => {
+  const id = uid();
+  return {
+    id,
+    payload: {
+      txn: { id, account_id: bank, date: '2026-12-05', kind: 'expense' as const, amount_cents: -amount, description: null, refund_of_id: null },
+      lines: lines.map((l) => ({ id: uid().replace(/^.{8}/, 'aaaaaaaa'), category_id: l.cat ?? null, person_id: l.person ?? null, amount_cents: l.amount })),
+      merchant: null,
+      new_people: [],
+      occurrence: null,
+      ...extra,
+    },
+  };
+};
+
+describe('onboarding baseline through the planner', () => {
+  it('starts from the opening balances only', () => {
+    expect(balance(ledger().txns, null, '2026-12-31')).toBe(128460 + 4000);
+    expect(totalSpending(ledger(), ...DEC)).toBe(0);
+  });
+});
+
+describe('expenses, merchants and splits', () => {
+  it('records a simple expense and remembers the merchant’s category', async () => {
+    const e = expense(8420, [{ cat: 'groceries', amount: 8420 }], { merchant: { id: merchantId('Pak’nSave')!, name: 'Pak’nSave' } });
+    await run('txn.record', e.payload);
+    expect(balance(ledger().txns, new Set([bank]), '2026-12-31')).toBe(128460 - 8420);
+    expect(spendingByCategory(ledger(), ...DEC).get('groceries')).toBe(8420);
+    expect(db.live('merchants')[0]).toMatchObject({ id: 'm-paknsave', default_category_id: 'groceries', default_account_id: bank });
+  });
+
+  it('a shared meal creates IOUs for friends, including a person added on the spot', async () => {
+    const alex = uid();
+    const e = expense(6000, [{ cat: 'eating-out', amount: 2000 }, { person: alex, amount: 2000 }, { person: 'sam', amount: 2000 }], {
+      new_people: [{ id: alex, name: 'Alex' }, { id: 'sam', name: 'Sam' }],
+    });
+    await run('txn.record', e.payload);
+    expect(totalSpending(ledger(), ...DEC)).toBe(2000);
+    const pb = peopleBalances(db.all('ious'), db.all('settlements'));
+    expect(pb.get(alex)!.owedToMe).toBe(2000);
+    expect(db.live('people').map((p) => p.name).sort()).toEqual(['Alex', 'Sam']);
+  });
+
+  it('rejects unknown people, wrong totals, income categories and duplicates', async () => {
+    await rejects('txn.record', expense(1000, [{ person: 'ghost', amount: 1000 }]).payload, /no longer exists/);
+    await rejects('txn.record', expense(1000, [{ cat: 'groceries', amount: 900 }]).payload, /add up/);
+    await rejects('txn.record', expense(1000, [{ cat: 'salary', amount: 1000 }]).payload, /income category/);
+    const e = expense(1000, [{ cat: 'groceries', amount: 1000 }]);
+    await run('txn.record', e.payload);
+    await rejects('txn.record', e.payload, /already recorded/);
+  });
+
+  it('rejects a merchant id that does not match its name', async () => {
+    await rejects('txn.record', expense(1000, [{ cat: 'groceries', amount: 1000 }], { merchant: { id: 'm-other', name: 'Pak’nSave' } }).payload, /does not match/);
+  });
+});
+
+describe('bills: paying a scheduled obligation', () => {
+  it('links the payment to the occurrence atomically and refuses paying it twice', async () => {
+    const e = expense(29000, [{ cat: 'rent', amount: 29000 }], { occurrence: { schedule_id: rent, due_date: '2026-12-04' } });
+    await run('txn.record', e.payload);
+    const st = await db.get('occurrence_states', occurrenceStateId(rent, '2026-12-04'));
+    expect(st).toMatchObject({ status: 'paid', transaction_id: e.id });
+    expect(totalSpending(ledger(), ...DEC)).toBe(29000);
+
+    const again = expense(29000, [{ cat: 'rent', amount: 29000 }], { occurrence: { schedule_id: rent, due_date: '2026-12-04' } });
+    await rejects('txn.record', again.payload, /already marked paid/);
+  });
+
+  it('refuses dates that are not due dates and mismatched kinds', async () => {
+    await rejects('txn.record', expense(29000, [{ cat: 'rent', amount: 29000 }], { occurrence: { schedule_id: rent, due_date: '2026-12-05' } }).payload, /not one of this bill/);
+  });
+
+  it('deleting the payment re-opens the bill; undo restores both', async () => {
+    const e = expense(29000, [{ cat: 'rent', amount: 29000 }], { occurrence: { schedule_id: rent, due_date: '2026-12-04' } });
+    await run('txn.record', e.payload);
+    await run('txn.delete', { id: e.id });
+    expect((await db.get('occurrence_states', occurrenceStateId(rent, '2026-12-04')))!.deleted_at).toBeTruthy();
+    expect(totalSpending(ledger(), ...DEC)).toBe(0);
+    await run('txn.restore', { id: e.id });
+    expect((await db.get('occurrence_states', occurrenceStateId(rent, '2026-12-04')))!.deleted_at).toBeNull();
+    expect(totalSpending(ledger(), ...DEC)).toBe(29000);
+  });
+
+  it('skip, unskip and a known bill amount', async () => {
+    await run('occurrence.set', { schedule_id: rent, due_date: '2026-12-11', action: 'skip' });
+    expect((await db.get('occurrence_states', occurrenceStateId(rent, '2026-12-11')))!.status).toBe('skipped');
+    await run('occurrence.set', { schedule_id: rent, due_date: '2026-12-11', action: 'unskip' });
+    expect((await db.get('occurrence_states', occurrenceStateId(rent, '2026-12-11')))!.deleted_at).toBeTruthy();
+    await run('occurrence.set', { schedule_id: rent, due_date: '2026-12-18', action: 'set_amount', expected_amount_cents: 31000 });
+    expect(await db.get('occurrence_states', occurrenceStateId(rent, '2026-12-18'))).toMatchObject({ status: 'pending', expected_amount_cents: 31000 });
+  });
+});
+
+describe('friends & settlements', () => {
+  let iouA: string;
+  beforeEach(async () => {
+    const e = expense(6000, [{ cat: 'eating-out', amount: 2000 }, { person: 'alex', amount: 2000 }, { person: 'alex', amount: 2000 }], { new_people: [{ id: 'alex', name: 'Alex' }] });
+    await run('txn.record', e.payload);
+    iouA = iouIdForLine(e.payload.lines[1]!.id);
+  });
+
+  it('a repayment is a reimbursement: balance up, income and spending unchanged', async () => {
+    const before = balance(ledger().txns, null, '2026-12-31');
+    await run('settle.record', { txn_id: uid(), account_id: bank, date: '2026-12-08', person_id: 'alex', direction: 'owed_to_me', allocations: [{ id: uid(), iou_id: iouA, amount_cents: 2000 }] });
+    expect(balance(ledger().txns, null, '2026-12-31')).toBe(before + 2000);
+    expect(totalIncome(ledger(), ...DEC)).toBe(0);
+    expect(totalSpending(ledger(), ...DEC)).toBe(2000);
+    expect(peopleBalances(db.all('ious'), db.all('settlements')).get('alex')!.owedToMe).toBe(2000);
+  });
+
+  it('refuses over-payment of a single debt', async () => {
+    await rejects('settle.record', { txn_id: uid(), account_id: bank, date: '2026-12-08', person_id: 'alex', direction: 'owed_to_me', allocations: [{ id: uid(), iou_id: iouA, amount_cents: 2001 }] }, /more than Alex has outstanding/);
+  });
+
+  it('an expense with repayments can’t be edited or deleted until the repayment is removed', async () => {
+    const pay = uid();
+    await run('settle.record', { txn_id: pay, account_id: bank, date: '2026-12-08', person_id: 'alex', direction: 'owed_to_me', allocations: [{ id: uid(), iou_id: iouA, amount_cents: 500 }] });
+    const meal = db.live('transactions').find((t) => t.kind === 'expense')!;
+    await rejects('txn.delete', { id: meal.id }, /paid back/);
+    await run('txn.delete', { id: pay });
+    await run('txn.delete', { id: meal.id });
+    expect(totalSpending(ledger(), ...DEC)).toBe(0);
+    expect(peopleBalances(db.all('ious'), db.all('settlements')).get('alex')?.owedToMe ?? 0).toBe(0);
+  });
+
+  it('someone paid for me, then I paid them back', async () => {
+    await run('iou.record', { iou: { id: 'sam-dinner', person_id: 'sam', amount_cents: 2500, date: '2026-12-06', description: 'Sam paid', category_id: 'eating-out' }, new_people: [{ id: 'sam', name: 'Sam' }] });
+    expect(spendingByCategory(ledger(), ...DEC).get('eating-out')).toBe(2000 + 2500);
+    const before = balance(ledger().txns, null, '2026-12-31');
+    await run('settle.record', { txn_id: uid(), account_id: bank, date: '2026-12-09', person_id: 'sam', direction: 'i_owe', allocations: [{ id: uid(), iou_id: 'sam-dinner', amount_cents: 2500 }] });
+    expect(balance(ledger().txns, null, '2026-12-31')).toBe(before - 2500);
+    expect(totalSpending(ledger(), ...DEC)).toBe(4500);
+    expect(peopleBalances(db.all('ious'), db.all('settlements')).get('sam')!.net).toBe(0);
+  });
+
+  it('writing off a debt makes the unpaid part my spending', async () => {
+    await run('iou.write_off', { iou_id: iouA, date: '2026-12-20', category_id: 'eating-out' });
+    expect(spendingByCategory(ledger(), ...DEC).get('eating-out')).toBe(4000);
+    await rejects('iou.write_off', { iou_id: iouA, date: '2026-12-21', category_id: 'eating-out' }, /Already/);
+  });
+});
+
+describe('editing transactions', () => {
+  it('replaces lines and IOUs when unsettled', async () => {
+    const e = expense(6000, [{ cat: 'eating-out', amount: 3000 }, { person: 'alex', amount: 3000 }], { new_people: [{ id: 'alex', name: 'Alex' }] });
+    await run('txn.record', e.payload);
+    await run('txn.update', {
+      txn: { ...e.payload.txn, amount_cents: -6000 },
+      lines: [{ id: uid(), category_id: 'eating-out', person_id: null, amount_cents: 6000 }],
+      merchant: null,
+      new_people: [],
+    });
+    expect(totalSpending(ledger(), ...DEC)).toBe(6000);
+    expect(peopleBalances(db.all('ious'), db.all('settlements')).get('alex')?.owedToMe ?? 0).toBe(0);
+    expect(db.live('transaction_lines')).toHaveLength(1);
+  });
+
+  it('can change the opening balance, but not delete it', async () => {
+    const opening = db.live('transactions').find((t) => t.kind === 'opening_balance' && t.account_id === bank)!;
+    await rejects('txn.delete', { id: opening.id }, /edited, but not deleted/);
+    const { id, account_id, date, description, refund_of_id } = opening;
+    await run('txn.update', {
+      txn: { id, account_id, date, description, refund_of_id, kind: 'opening_balance', amount_cents: 130000 },
+      lines: [],
+      merchant: null,
+      new_people: [],
+    });
+    expect(balance(ledger().txns, new Set([bank]), '2026-12-31')).toBe(130000);
+  });
+});
+
+describe('refunds, income, transfers and balance checks', () => {
+  it('refund linked to the purchase', async () => {
+    const e = expense(12000, [{ cat: 'shopping', amount: 12000 }]);
+    await run('txn.record', e.payload);
+    const r = uid();
+    await run('txn.record', {
+      txn: { id: r, account_id: bank, date: '2026-12-10', kind: 'refund', amount_cents: 12000, description: null, refund_of_id: e.id },
+      lines: [{ id: uid(), category_id: 'shopping', person_id: null, amount_cents: 12000 }],
+      merchant: null,
+      new_people: [],
+      occurrence: null,
+    });
+    expect(spendingByCategory(ledger(), ...DEC).get('shopping')).toBe(0);
+  });
+
+  it('receiving expected pay marks the payday occurrence', async () => {
+    const pay = db.live('schedules').find((s) => s.kind === 'income')!;
+    const id = uid();
+    await run('txn.record', {
+      txn: { id, account_id: bank, date: '2026-12-10', kind: 'income', amount_cents: 115000, description: 'Salary', refund_of_id: null },
+      lines: [{ id: uid(), category_id: 'salary', person_id: null, amount_cents: 115000 }],
+      merchant: null,
+      new_people: [],
+      occurrence: { schedule_id: pay.id, due_date: '2026-12-10' },
+    });
+    expect(totalIncome(ledger(), ...DEC)).toBe(115000);
+    expect((await db.get('occurrence_states', occurrenceStateId(pay.id, '2026-12-10')))!.status).toBe('paid');
+  });
+
+  it('a cash withdrawal moves money between accounts; deleting removes both legs', async () => {
+    await run('transfer.record', { group_id: 'g1', out_id: 'out1', in_id: 'in1', from_account_id: bank, to_account_id: cash, amount_cents: 4000, date: '2026-12-02', description: null });
+    expect(balance(ledger().txns, new Set([cash]), '2026-12-31')).toBe(8000);
+    expect(balance(ledger().txns, null, '2026-12-31')).toBe(132460);
+    expect(totalSpending(ledger(), ...DEC)).toBe(0);
+    await run('txn.delete', { id: 'in1' });
+    expect(balance(ledger().txns, new Set([bank]), '2026-12-31')).toBe(128460);
+  });
+
+  it('a balance check records the difference as a labelled adjustment', async () => {
+    await run('balance.check', { id: 'bc1', account_id: bank, date: '2026-12-07', stated_balance_cents: 127000, computed_balance_cents: 128460, adjustment_txn_id: 'adj1' });
+    expect(balance(ledger().txns, new Set([bank]), '2026-12-31')).toBe(127000);
+    expect(totalSpending(ledger(), ...DEC)).toBe(0);
+    expect((await db.get('transactions', 'adj1'))!.source).toBe('reconciliation');
+    await rejects('balance.check', { id: 'bc2', account_id: bank, date: '2026-12-07', stated_balance_cents: 1, computed_balance_cents: 1, adjustment_txn_id: 'adj2' }, /no difference/);
+  });
+});
+
+describe('categories, schedules and accounts', () => {
+  it('creates and renames categories; built-ins keep their kind', async () => {
+    await run('category.upsert', { id: 'pets', name: 'Pets', kind: 'expense', grp: 'lifestyle', icon: 'CircleDashed', color: 'clay' });
+    await rejects('category.upsert', { id: 'pets2', name: 'pets', kind: 'expense', grp: 'lifestyle', icon: 'x', color: 'x' }, /already exists/);
+    await rejects('category.upsert', { id: 'rent', name: 'Rent', kind: 'income', grp: 'income', icon: 'Home', color: 'rose' }, /can’t change/);
+    await run('category.upsert', { id: 'eating-out', name: 'Dining', kind: 'expense', grp: 'lifestyle', icon: 'Utensils', color: 'clay' });
+    expect((await db.get('categories', 'eating-out'))!.name).toBe('Dining');
+  });
+
+  it('edits and archives a bill', async () => {
+    const s = (await db.get('schedules', rent))!;
+    await run('schedule.upsert', { id: rent, name: 'Rent', kind: 'expense', amount_cents: 30000, amount_is_estimate: false, category_id: 'rent', account_id: bank, frequency: 'weekly', anchor_date: s.anchor_date, end_date: null });
+    expect((await db.get('schedules', rent))!.amount_cents).toBe(30000);
+    await run('schedule.archive', { id: rent });
+    expect((await db.get('schedules', rent))!.active).toBe(0);
+  });
+
+  it('adds an account with its own opening balance', async () => {
+    await run('account.create', { id: 'sav', name: 'Savings', type: 'savings', is_spendable: false, opening_balance_cents: 500000, opening_date: '2026-12-01', opening_txn_id: 'sav-open' });
+    expect(balance(ledger().txns, new Set(['sav']), '2026-12-31')).toBe(500000);
+    await run('account.update', { id: 'sav', archived: true });
+    await rejects('transfer.record', { group_id: 'g', out_id: 'o', in_id: 'i', from_account_id: bank, to_account_id: 'sav', amount_cents: 1, date: '2026-12-02', description: null }, /archived/);
+  });
+});

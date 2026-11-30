@@ -1,0 +1,26 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // One Worker serves the built PWA (static assets) and the API under /api/* (D-008).
+  "name": "aurelle",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aurelle-db",
+      // Cloud database id (not a secret). Local dev uses a separate local SQLite copy.
+      "database_id": "90b3e9b5-a762-4c3b-9b2a-fdd7a7e70618",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": { "enabled": true }
+  // Secrets (never commit): AURELLE_USERNAME, AURELLE_PASSWORD — `npx wrangler secret put <NAME>`.
+  // Local secrets live in apps/api/.dev.vars (git-ignored); see .dev.vars.example.
+}

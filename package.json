@@ -1,0 +1,32 @@
+{
+  "name": "aurelle",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build -w @aurelle/web",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "check": "npm run typecheck && npm run test && npm run build",
+    "db:migrate:local": "npm run db:migrate:local -w @aurelle/api",
+    "db:migrate:remote": "npm run db:migrate:remote -w @aurelle/api",
+    "deploy": "npm run build && npm run deploy -w @aurelle/api"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "playwright": "1.65.1",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261127.1": true
+  }
+}

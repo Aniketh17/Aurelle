@@ -1,0 +1,6 @@
+# Copy to .dev.vars (git-ignored) for local development. Production values are Wrangler secrets.
+# The single sign-in for AURELLE. Choose a long passphrase for production.
+AURELLE_USERNAME=me
+AURELLE_PASSWORD=local-dev-password
+# Origins allowed to call the API during local dev (Vite on 5173, wrangler on 8787).
+APP_ORIGINS=http://localhost:5173,http://localhost:8787

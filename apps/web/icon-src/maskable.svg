@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#1C1B18"/>
+  <g transform="translate(256 262) scale(.78)">
+    <path d="M-132 -14 A 140 140 0 0 1 132 -14" fill="none" stroke="#CBA56A" stroke-width="9" stroke-linecap="round" opacity=".95"/>
+    <g fill="#EDE6D8">
+      <polygon points="-6,-138 6,-138 -84,110 -100,110"/>
+      <polygon points="-6,-138 14,-138 112,110 72,110"/>
+      <rect x="-62" y="28" width="132" height="13"/>
+      <rect x="-128" y="104" width="62" height="12" rx="2"/>
+      <rect x="54" y="104" width="78" height="12" rx="2"/>
+    </g>
+  </g>
+</svg>

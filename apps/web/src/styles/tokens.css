@@ -1,0 +1,143 @@
+/*
+ * AURELLE design tokens — "Atelier" (light) / "Nocturne" (dark). D-015.
+ * Source of truth: docs/04_DESIGN_DIRECTION.md. Components use these via Tailwind theme names.
+ */
+
+:root {
+  color-scheme: light;
+
+  --paper: #f5f0e6;
+  --surface: #fbf8f2;
+  --surface-sunken: #ece5d8;
+  --line: #ddd5c6;
+  --line-strong: #c9bfac;
+
+  --ink: #1c1b18;
+  --ink-muted: #5e594f;
+  --ink-faint: #8a8478;
+  --on-gold: #1c1b18;
+
+  --gold: #a8844a;
+  --gold-soft: #e9dcc3;
+  --gold-ink: #7a5a2b;
+
+  --positive: #56664f;
+  --positive-soft: #e3e6dc;
+  --attention: #a86a22;
+  --attention-soft: #f1e2cc;
+  --critical: #a4472f;
+  --critical-soft: #f1ddd6;
+
+  /* Category palette (muted, tuned for both themes) */
+  --cat-olive: #7a7f4f;
+  --cat-clay: #b07356;
+  --cat-slate: #5f6f7f;
+  --cat-plum: #7d5a73;
+  --cat-ochre: #b58c3c;
+  --cat-teal: #557d78;
+  --cat-rose: #9a5f5f;
+  --cat-stone: #8b8478;
+
+  --shadow-sm: 0 1px 2px rgb(28 27 24 / 0.06);
+  --shadow-md: 0 1px 2px rgb(28 27 24 / 0.05), 0 8px 24px rgb(28 27 24 / 0.07);
+  --shadow-lg: 0 2px 6px rgb(28 27 24 / 0.06), 0 24px 48px rgb(28 27 24 / 0.12);
+
+  --grain-opacity: 0.045;
+  --backdrop: rgb(28 27 24 / 0.32);
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-micro: 120ms;
+  --dur-standard: 200ms;
+  --dur-sheet: 320ms;
+
+  --tabbar-h: 4.25rem;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --paper: #12110f;
+  --surface: #1b1a17;
+  --surface-sunken: #0c0b0a;
+  --line: #2c2a25;
+  --line-strong: #3d3a33;
+
+  --ink: #ede6d8;
+  --ink-muted: #a69e90;
+  --ink-faint: #6f695f;
+  --on-gold: #12110f;
+
+  --gold: #cba56a;
+  --gold-soft: #2e2618;
+  --gold-ink: #d9b77e;
+
+  --positive: #8fa285;
+  --positive-soft: #1f251d;
+  --attention: #d69a52;
+  --attention-soft: #2d2215;
+  --critical: #d27560;
+  --critical-soft: #2e1b16;
+
+  --cat-olive: #a3a872;
+  --cat-clay: #cf9275;
+  --cat-slate: #8a9bab;
+  --cat-plum: #a8839d;
+  --cat-ochre: #d1aa5c;
+  --cat-teal: #7fa7a1;
+  --cat-rose: #c08484;
+  --cat-stone: #a59e92;
+
+  --shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.02);
+  --shadow-md: 0 0 0 1px rgb(255 255 255 / 0.03), 0 12px 32px rgb(0 0 0 / 0.35);
+  --shadow-lg: 0 0 0 1px rgb(255 255 255 / 0.04), 0 24px 56px rgb(0 0 0 / 0.5);
+
+  --grain-opacity: 0.06;
+  --backdrop: rgb(0 0 0 / 0.55);
+}
+
+/* Follow the OS when no explicit theme is chosen. Kept in sync with the block above. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --paper: #12110f;
+    --surface: #1b1a17;
+    --surface-sunken: #0c0b0a;
+    --line: #2c2a25;
+    --line-strong: #3d3a33;
+
+    --ink: #ede6d8;
+    --ink-muted: #a69e90;
+    --ink-faint: #6f695f;
+    --on-gold: #12110f;
+
+    --gold: #cba56a;
+    --gold-soft: #2e2618;
+    --gold-ink: #d9b77e;
+
+    --positive: #8fa285;
+    --positive-soft: #1f251d;
+    --attention: #d69a52;
+    --attention-soft: #2d2215;
+    --critical: #d27560;
+    --critical-soft: #2e1b16;
+
+    --cat-olive: #a3a872;
+    --cat-clay: #cf9275;
+    --cat-slate: #8a9bab;
+    --cat-plum: #a8839d;
+    --cat-ochre: #d1aa5c;
+    --cat-teal: #7fa7a1;
+    --cat-rose: #c08484;
+    --cat-stone: #a59e92;
+
+    --shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.02);
+    --shadow-md: 0 0 0 1px rgb(255 255 255 / 0.03), 0 12px 32px rgb(0 0 0 / 0.35);
+    --shadow-lg: 0 0 0 1px rgb(255 255 255 / 0.04), 0 24px 56px rgb(0 0 0 / 0.5);
+
+    --grain-opacity: 0.06;
+    --backdrop: rgb(0 0 0 / 0.55);
+  }
+}

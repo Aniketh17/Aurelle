@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to AURELLE. Format: [Keep a Changelog](https://keepachangelog.com/); dates in NZ time.
+
+## [Unreleased]
+
+### Added — 2026-11-30 · Phase 3 (financial engine)
+- Core engine: ledger (balances, spending attribution, IOUs, settlements, write-offs, refunds, adjustments), budget periods & status, bill occurrences & matching.
+- Shared operation planner with 19 operations; migration 0003 (people, merchants, lines, IOUs, settlements, occurrence states, balance checks).
+- Capture: expense with split & bill matching, income, someone-paid-for-me, transfer, balance check. Money: Activity, Bills, People. Today: needs-attention bills and balance-check reminder.
+- End-to-end money test script.
+
+### Fixed
+- Closing one sheet no longer cancels the next; `npm run dev` stops all child processes on Windows; toasts no longer stack.
+
+### Added — 2026-11-30 · Phase 2 (onboarding & baseline)
+- Guided 9-step setup with saved progress, validation, skippable optional steps and a review that separates actual money from scheduled and expected amounts.
+- Accounts, system categories, opening-balance transactions, schedules, budgets and stores (migration 0002), created atomically by `onboarding.complete`.
+- Recurrence engine in core; Today shows actual available balance and the next 14 days of bills and paydays.
+- Settings → Money (buffer, warnings); Settings button on mobile.
+- End-to-end onboarding test script (`scripts/e2e/onboarding.e2e.mjs`).
+
+### Added — 2026-11-30 · Phase 1 (project foundation)
+- npm-workspaces monorepo on Node 24: `apps/web`, `apps/api`, `packages/core`, `packages/contracts`.
+- `packages/core`: integer-cent money (parse, format, typographic parts, exact even splits), DST-safe calendar dates, UUIDv7 — 42 tests.
+- `packages/contracts`: zod schemas for errors, health, sign-in, settings, operations, push/pull — 6 tests.
+- `apps/api` (Cloudflare Worker, Hono): `/api/health` (D1 check), sign-in once per device (fixed credentials from Wrangler secrets, hashed device token cookie, rate limiting, CSRF defences), idempotent `/api/ops`, paginated `/api/changes`; D1 migration `0001_foundation.sql` — 15 integration tests against real local D1.
+- `apps/web` (React 19 PWA): Atelier/Nocturne design tokens, Newsreader + Geist (self-hosted), component library (Amount actual/forecast, Button, Sheet, Toast+Undo, Segmented, Field, Section, ListRow, Ribbon, EmptyState, Skeleton, StatusBanner, Monogram), app shell (mobile tab bar + gold Capture button, desktop rail), routes (Today, Money, Lists, Pantry, Settings, Design specimen, 404), error boundaries, offline banner, IndexedDB local copy + outbox + sync, settings round-trip (name, theme), PWA manifest + service worker + PNG icons — 4 data-layer tests.
+- Security headers / CSP via `_headers`, `noindex`, `robots.txt`.
+- Docs: README setup & deploy guide; architecture, schema and decision log updated.
+
+### Changed
+- Auth: passkeys plan (D-007) replaced by fixed username/password, once per device (D-022), at the owner's request.
+- Sample data in design docs made vegetarian (owner preference, D-014).
+
+### Added — 2026-11-30 · Phase 0 (documentation)
+- Master brief recorded as source of truth (`docs/00_MASTER_BRIEF.md`).
+- Refined product requirements, information architecture, user journeys & data flows.
+- Proposed technical architecture and database schema.
+- Design direction and Claude Design brief (10 prompts).
+- Decision log with open questions; development plan with Phase 0 acceptance criteria.
