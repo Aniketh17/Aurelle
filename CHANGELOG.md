@@ -4,6 +4,10 @@ All notable changes to AURELLE. Format: [Keep a Changelog](https://keepachangelo
 
 ## [Unreleased]
 
+### Added — 2026-12-01 · Phase 9 (insights)
+- Traceable insights engine (sources + assumptions on every figure): comparisons, trends, grocery analysis, balance projection, affordability, weekly allowance, reimbursements.
+- Money → Insights with “How is this calculated?” on every card.
+
 ### Added — 2026-12-01 · Phase 8 (recipes & meals)
 - 71 canonical ingredients, 30 vegetarian recipes, deterministic pantry matching and ranking.
 - Cook tab with reasons, favourites, add-missing-to-list and cook-to-deduct (migration 0009).

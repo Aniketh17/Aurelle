@@ -19,10 +19,24 @@ Live app: https://aurelle.aurelle-api.workers.dev (deployed 2026-11-30).
 | 6 | Household inventory | **Complete** — deployed 2026-11-30 (report below) |
 | 7 | Receipts & documents | **Complete** — deployed 2026-12-01 (report below) |
 | 8 | Recipes & meals | **Complete** — deployed 2026-12-01 (report below) |
-| 9 | Insights & intelligence | Not started |
+| 9 | Insights & intelligence | **Complete** — deployed 2026-12-01 (report below) |
 | 10 | Quality, security & release | Not started |
 
 ---
+
+## Phase 9 — report (2026-12-01)
+
+**Implemented**
+- Core `insights.ts`: every function returns `Traced<T>` = value + **sources** (which records, counted) + **assumptions**: `comparePeriods`, `monthlyTrend`, `categoryWeekly` (groceries), `projectBalance` (day-by-day: actual today, then bills, expected pay, planned purchases and an everyday allowance from your real last-28-day average excluding scheduled bills; lowest point), `affordability` (comfortable / tight / not now from safe-to-spend), `weeklySurvival`, `reimbursementSummary` (incl. oldest outstanding age). Waste cost from Phase 6.
+- Money → **Insights**: Can I afford it?, weekly allowance, end-of-month projection chart (solid “today”, dashed forecast, lowest point marked, zero line if it dips below), this period vs last by category, month-by-month spent vs income, grocery weeks + waste, owed between friends — each with “How is this calculated?”.
+
+| Gate criterion | Status | Evidence |
+|---|---|---|
+| All displayed insights can be traced back to actual records or explicitly identified assumptions | ✅ | core: a test asserts every insight returns non-empty sources and assumptions; arithmetic tests for comparison totals, monthly trend, grocery weeks, projection (bills/pay/allowance exact, lowest point), affordability verdict bands, weekly survival, reimbursements, default allowance = real 28-day average. `scripts/e2e/insights.e2e.mjs`: 6 insight cards rendered, **6/6** disclosures list records and assumptions, affordability verdict shown, no errors |
+
+Tests: **258 passing** (core 135 · contracts 63 · api 36 · web 24) + 8 end-to-end scripts. No migration this phase.
+
+**Known issues:** projections assume bills and pay arrive exactly on schedule (stated); insights use whole-calendar months; no push notifications (in-app only, per R15).
 
 ## Phase 8 — report (2026-12-01)
 

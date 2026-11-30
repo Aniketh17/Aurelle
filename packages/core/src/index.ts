@@ -12,3 +12,4 @@ export * from './receipts.ts';
 export * from './ingredients.ts';
 export * from './recipe-data.ts';
 export * from './recipes.ts';
+export * from './insights.ts';

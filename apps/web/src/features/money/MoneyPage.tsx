@@ -31,15 +31,21 @@ import { catColor, iconFor } from '../../ui/icons.ts';
 import { useCapture } from '../capture/CaptureSheet.tsx';
 import { initials } from './fields.tsx';
 import { Budgets } from './Budgets.tsx';
+import { Insights } from './Insights.tsx';
 import { useDashboard } from '../../data/dashboard.ts';
 import type { SettingsRow } from '@aurelle/contracts';
+
+function InsightsTab({ L, settings }: { L: LedgerData; settings: SettingsRow }) {
+  const d = useDashboard(L, settings);
+  return d ? <Insights L={L} d={d} settings={settings} /> : null;
+}
 
 function BudgetsTab({ L, settings }: { L: LedgerData; settings: SettingsRow }) {
   const d = useDashboard(L, settings);
   return d ? <Budgets L={L} d={d} settings={settings} /> : null;
 }
 
-type Tab = 'activity' | 'budgets' | 'bills' | 'people';
+type Tab = 'activity' | 'budgets' | 'bills' | 'people' | 'insights';
 
 export function MoneyPage() {
   const [params, setParams] = useSearchParams();
@@ -61,6 +67,7 @@ export function MoneyPage() {
           { value: 'budgets', label: 'Budgets' },
           { value: 'bills', label: 'Bills' },
           { value: 'people', label: 'People' },
+          { value: 'insights', label: 'Insights' },
         ]}
         className="mb-8"
       />
@@ -74,6 +81,8 @@ export function MoneyPage() {
         <Activity L={L} />
       ) : tab === 'budgets' ? (
         <BudgetsTab L={L} settings={settings} />
+      ) : tab === 'insights' ? (
+        <InsightsTab L={L} settings={settings} />
       ) : tab === 'bills' ? (
         <Bills L={L} today={todayIn(settings.timezone)} />
       ) : (
