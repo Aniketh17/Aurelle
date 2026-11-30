@@ -4,6 +4,9 @@ All notable changes to Fintree (formerly AURELLE). Format: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Changed — 2026-12-01 · New address (D-032)
+- App moved to https://fintree.aurelle-api.workers.dev (Worker `fintree`); new sign-in credentials. Same data.
+
 ### Changed — 2026-12-01 · Fintree (D-031)
 - Renamed the app to **Fintree**; new sprout-from-a-coin logo and app icons.
 - Glassmorphism makeover: light "Grove" theme (pastel mesh, glass cards, floating glass tab bar, glass sheets and toasts), "Dusk" dark theme, jade accents replace black, Bricolage Grotesque + Geist type.

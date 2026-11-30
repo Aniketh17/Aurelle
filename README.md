@@ -4,7 +4,7 @@
 
 A private, single-user, mobile-first PWA that connects personal finance, budgets, bills, money owed between friends, shopping, household inventory, recipes and receipts. Built for daily use in Auckland, New Zealand (NZD).
 
-> **Current state: all phases (0–10) complete and deployed** at `https://aurelle.aurelle-api.workers.dev`. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+> **Current state: all phases (0–10) complete and deployed** at `https://fintree.aurelle-api.workers.dev`. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
 ## Stack
 React 19 · TypeScript · Vite · Tailwind CSS v4 · PWA (Workbox) · IndexedDB (Dexie) · Cloudflare Workers (Hono) · Cloudflare D1. Free tiers only; no bank integrations, no paid APIs.
@@ -53,7 +53,7 @@ npx wrangler secret put AURELLE_USERNAME  # choose your username
 npx wrangler secret put AURELLE_PASSWORD  # choose a long passphrase
 cd ../..
 npm run db:migrate:remote                 # creates the tables in the cloud database
-npm run deploy                            # prints https://aurelle.<your-subdomain>.workers.dev
+npm run deploy                            # prints https://fintree.<your-subdomain>.workers.dev
 ```
 If this is your first Worker, Wrangler asks you to pick a free `workers.dev` subdomain.
 

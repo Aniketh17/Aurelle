@@ -1,7 +1,7 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   // One Worker serves the built PWA (static assets) and the API under /api/* (D-008).
-  "name": "aurelle",
+  "name": "fintree",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,

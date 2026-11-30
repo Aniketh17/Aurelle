@@ -4,7 +4,7 @@ Phases follow [docs/00_MASTER_BRIEF.md §8](docs/00_MASTER_BRIEF.md). Each phase
 
 > **2026-11-30 — owner instruction:** "continue building all the phases and interrupt only when you need something from me." Phases therefore run back-to-back; each still has its own report here and must pass `npm run check` (and be deployed) before the next starts. Rule 9 questions (paid services, stack/design-system/financial-model changes, removals) still stop for the owner.
 
-Live app: https://aurelle.aurelle-api.workers.dev (deployed 2026-11-30).
+Live app: https://fintree.aurelle-api.workers.dev (Worker `fintree`; renamed from `aurelle` on 2026-12-01, D-032).
 
 ## Status
 
@@ -45,7 +45,7 @@ Live app: https://aurelle.aurelle-api.workers.dev (deployed 2026-11-30).
 
 Tests: **269 passing** (core 135 · contracts 63 · api 47 · web 24) + 11 end-to-end scripts.
 
-**Known issues / later:** the visible name is Fintree but infrastructure keeps the `aurelle` names (Worker, URL `aurelle.aurelle-api.workers.dev`, cookies, IndexedDB) so the installed app and data keep working — renaming the Worker would change the URL and need re-install + sign-in. The Home Screen icon updates when the app is re-added. App lock (R14) and Web Push (R15) not built (owner chose minimal auth; in-app reminders only).
+**Known issues / later:** the Worker and URL were later renamed to `fintree` (D-032); package, database, cookie and IndexedDB names keep `aurelle`. The Home Screen icon updates when the app is re-added. App lock (R14) and Web Push (R15) not built (owner chose minimal auth; in-app reminders only).
 
 ---
 

@@ -42,6 +42,7 @@ Status legend: **PROPOSED** (awaiting owner approval) · **APPROVED** · **REJEC
 | D-030 | OCR engine self-hosted under /ocr (copied from node_modules at build, not committed); CSP adds 'wasm-unsafe-eval' | Privacy, offline use, strict CSP | APPROVED |
 
 | D-031 | **Rebrand to Fintree + glassmorphism makeover.** Visible name "Fintree" (finance + growth); sprout-from-a-coin mark on a jade glass tile; light "Grove" theme (pastel mesh, translucent blurred surfaces, slate-teal ink, jade accent) and "Dusk" dark theme; Bricolage Grotesque display + Geist text. Glass is opaque when the OS asks for reduced transparency or the browser lacks backdrop-filter. Infrastructure names (Worker `aurelle`, URL, packages, IndexedDB, cookies, `X-Aurelle` header) unchanged so the installed app, data and sign-in keep working | Owner request 2026-12-01: "change the name of the app to Fintree… use GLASSMORPHISM with light backgrounds… no neons… give it a nice logo… not another corporate logo". Supersedes the Atelier/Nocturne palette and Newsreader serif in 04_DESIGN_DIRECTION | APPROVED (owner) |
+| D-032 | **Worker renamed `aurelle` → `fintree`**; app now at `https://fintree.aurelle-api.workers.dev`. Same D1 database (data unchanged). Sign-in username/password replaced (Wrangler secrets on the new Worker; values never in the repo). Devices sign in once again on the new origin | Owner 2026-12-01: "change the web address I dont mind signing in again… update the username… and password" | APPROVED (owner) |
 
 ## Owner answers
 
