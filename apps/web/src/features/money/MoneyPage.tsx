@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { ArrowLeftRight, CalendarClock, HandCoins, Landmark, Plus, Scale, Search, Wallet } from 'lucide-react';
 import {
   addDays,
@@ -49,7 +49,9 @@ export function MoneyPage() {
 
   return (
     <>
-      <PageHeader overline="Money" title="Every dollar, accounted for." />
+      <PageHeader overline="Money" title="Every dollar, accounted for.">
+        <Link to="/money/documents" className="type-body-sm text-gold-ink underline-offset-2 hover:underline">Receipts & bills</Link>
+      </PageHeader>
       <Segmented
         label="Money view"
         value={tab}

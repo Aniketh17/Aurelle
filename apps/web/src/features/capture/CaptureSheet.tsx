@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeftRight, Barcode, HandCoins, Landmark, Receipt, ReceiptText, Scale, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, HandCoins, Landmark, Receipt, ReceiptText, Scale, type LucideIcon } from 'lucide-react';
 import type { Occurrence } from '@aurelle/core';
 import { useSettings } from '../../data/hooks.ts';
 import { cn } from '../../lib/cn.ts';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { ExpenseSheet } from './ExpenseSheet.tsx';
+import { ReceiptSheet } from '../documents/ReceiptSheet.tsx';
 import { BalanceCheckSheet, BillSheet, IncomeSheet, SettleSheet, SomeonePaidSheet, TransferSheet } from './OtherSheets.tsx';
 
 export type CaptureRequest =
@@ -15,7 +16,8 @@ export type CaptureRequest =
   | { kind: 'transfer' }
   | { kind: 'balance-check' }
   | { kind: 'settle'; personId: string }
-  | { kind: 'bill'; scheduleId?: string | null; billKind?: 'expense' | 'income' };
+  | { kind: 'bill'; scheduleId?: string | null; billKind?: 'expense' | 'income' }
+  | { kind: 'receipt' };
 
 const CaptureContext = createContext<(r: CaptureRequest) => void>(() => {});
 
@@ -51,6 +53,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
         scheduleId={req?.kind === 'bill' ? (req.scheduleId ?? null) : null}
         kind={req?.kind === 'bill' ? req.billKind : 'expense'}
       />
+      <ReceiptSheet open={req?.kind === 'receipt'} onClose={close} />
     </CaptureContext.Provider>
   );
 }
@@ -70,8 +73,7 @@ const ACTIONS: Action[] = [
   { label: 'Someone paid for me', hint: 'You owe them your share', icon: HandCoins, request: { kind: 'someone-paid' } },
   { label: 'Transfer', hint: 'Between your accounts, e.g. cash out', icon: ArrowLeftRight, request: { kind: 'transfer' } },
   { label: 'Balance check', hint: 'Match AURELLE to your bank app', icon: Scale, request: { kind: 'balance-check' } },
-  { label: 'Scan receipt', hint: 'Photograph and confirm', icon: Receipt, soon: 7 },
-  { label: 'Scan barcode', hint: 'Add a product to a list or pantry', icon: Barcode, soon: 5 },
+  { label: 'Scan receipt or bill', hint: 'Read on your phone, then attach or record', icon: Receipt, request: { kind: 'receipt' } },
 ];
 
 function CaptureMenu({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (r: CaptureRequest) => void }) {

@@ -71,6 +71,7 @@ async function runOnce() {
   set({ state: 'syncing' });
   try {
     await push();
+    await uploadFiles();
     await pull();
     await setMeta('last_synced_at', new Date().toISOString());
     set({ state: 'idle' });
@@ -78,6 +79,24 @@ async function runOnce() {
     if (err instanceof NetworkError) set({ state: 'offline' });
     else if (err instanceof ApiError && err.status === 401) set({ state: 'idle' });
     else set({ state: 'error', message: err instanceof Error ? err.message : 'Sync failed.' });
+  }
+}
+
+/** Upload document images whose document record has already reached the server. */
+async function uploadFiles() {
+  const pending = await db.files.where('uploaded').equals(0).toArray();
+  for (const f of pending) {
+    const queued = await db.outbox.filter((o) => o.op.type === 'document.create' && (o.op.payload as { id: string }).id === f.id).count();
+    if (queued) continue; // its document.create hasn't been accepted yet
+    let res: Response;
+    try {
+      res = await fetch(`/api/documents/${f.id}/file`, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': f.mime, 'X-Aurelle': '1' }, body: f.blob });
+    } catch {
+      throw new NetworkError();
+    }
+    if (res.ok) await db.files.update(f.id, { uploaded: 1 });
+    else if (res.status === 401) throw new ApiError(401, 'unauthenticated', 'Signed out.');
+    // 400/404: leave it for the review screen to surface; never block other sync.
   }
 }
 

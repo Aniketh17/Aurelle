@@ -808,6 +808,70 @@ export async function planOp(op: Operation, r: Reader, now: string): Promise<Mut
       return [m('products', bump(prod, { low_stock_threshold: p.low_stock_threshold, default_location_id: p.default_location_id }, now))];
     }
 
+    case 'document.create': {
+      const p = op.payload;
+      if (await r.get('documents', p.id)) throw new Rejection('This document was already added.');
+      const same = (await r.where('documents', 'sha256', p.sha256)).find((d) => !d.deleted_at);
+      if (same) throw new Rejection('This exact image is already filed.');
+      return [
+        m('documents', {
+          ...p,
+          status: 'uploaded',
+          merchant_text: null,
+          doc_date: null,
+          total_cents: null,
+          gst_cents: null,
+          extraction_json: null,
+          file_uploaded: 0,
+          ...fresh(now),
+        }),
+      ];
+    }
+
+    case 'document.review': {
+      const p = op.payload;
+      const d = await need(r.get('documents', p.id), 'That document no longer exists.');
+      const { id: _id, ...fields } = p;
+      return [m('documents', bump(d, { ...fields, status: d.status === 'linked' ? 'linked' : 'reviewed' }, now))];
+    }
+
+    case 'document.link': {
+      const p = op.payload;
+      const d = await need(r.get('documents', p.id), 'That document no longer exists.');
+      if (p.target_type === 'transaction') {
+        const t = await need(r.get('transactions', p.target_id), 'That transaction no longer exists.');
+        if (!['expense', 'income', 'refund', 'settlement_paid'].includes(t.kind)) throw new Rejection('Documents attach to expenses, income or refunds.');
+      } else if (p.target_type === 'purchase') {
+        await need(r.get('purchases', p.target_id), 'That shop no longer exists.');
+      } else {
+        // Occurrence targets are "<schedule id>:<due date>" (the computed occurrence key).
+        const cut = p.target_id.lastIndexOf(':');
+        const s = await need(r.get('schedules', p.target_id.slice(0, cut)), 'That bill no longer exists.');
+        if (cut < 1 || !isOccurrence(s, p.target_id.slice(cut + 1))) throw new Rejection('That date is not one of this bill’s due dates.');
+      }
+      const lid = `dl-${p.id}-${p.target_id}`.slice(0, 64);
+      const ex = await r.get('document_links', lid);
+      if (ex && !ex.deleted_at) return [];
+      return [
+        m('document_links', ex ? bump(ex, { deleted_at: null }, now) : { id: lid, document_id: d.id, target_type: p.target_type, target_id: p.target_id, ...fresh(now) }),
+        m('documents', bump(d, { status: 'linked' }, now)),
+      ];
+    }
+
+    case 'document.archive': {
+      const d = await need(r.get('documents', op.payload.id), 'That document no longer exists.');
+      return [m('documents', bump(d, { status: 'archived' }, now))];
+    }
+
+    case 'alias.set': {
+      const p = op.payload;
+      await need(r.get('products', p.product_id), 'That product no longer exists.');
+      const text = p.alias_text.toUpperCase().replace(/\s+/g, ' ').trim();
+      const id = `a-${text.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`.slice(0, 64);
+      const ex = await r.get('product_aliases', id);
+      return [m('product_aliases', ex ? bump(ex, { product_id: p.product_id, alias_text: text, deleted_at: null }, now) : { id, alias_text: text, product_id: p.product_id, ...fresh(now) })];
+    }
+
     case 'account.update': {
       const p = op.payload;
       const a = await need(r.get('accounts', p.id), 'That account no longer exists.');

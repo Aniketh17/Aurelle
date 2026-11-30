@@ -8,3 +8,4 @@ export * from './obligations.ts';
 export * from './dashboard.ts';
 export * from './units.ts';
 export * from './inventory.ts';
+export * from './receipts.ts';

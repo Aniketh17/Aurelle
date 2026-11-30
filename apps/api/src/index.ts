@@ -5,6 +5,7 @@ import { API_HEADERS, HttpError } from './http.ts';
 import { applyOps } from './ops.ts';
 import { readChanges } from './sync.ts';
 import { lookup } from './lookup.ts';
+import { files } from './files.ts';
 import type { AppEnv } from './env.ts';
 
 export const app = new Hono<AppEnv>().basePath('/api');
@@ -64,6 +65,8 @@ app.post('/ops', requireDevice, async (c) => {
 
 app.use('/lookup/*', requireDevice);
 app.route('/lookup', lookup);
+app.use('/documents/*', requireDevice);
+app.route('/documents', files);
 
 app.get('/changes', requireDevice, async (c) => c.json(await readChanges(c.env.DB, c.req.query('since'), c.req.query('limit'))));
 

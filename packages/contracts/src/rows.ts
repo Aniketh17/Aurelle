@@ -332,6 +332,36 @@ export const InventoryMovementRow = z.object({
 });
 export type InventoryMovementRow = z.infer<typeof InventoryMovementRow>;
 
+export const DocumentRow = z.object({
+  id: Id,
+  doc_type: z.enum(['receipt', 'bill', 'invoice', 'other']),
+  mime: z.enum(['image/webp', 'image/jpeg', 'image/png', 'application/pdf']),
+  byte_size: z.number().int(),
+  sha256: z.string(),
+  captured_on: CalendarDate,
+  status: z.enum(['uploaded', 'reviewed', 'linked', 'archived']),
+  merchant_text: z.string().nullable(),
+  doc_date: CalendarDate.nullable(),
+  total_cents: Cents.nullable(),
+  gst_cents: Cents.nullable(),
+  extraction_json: z.string().nullable(),
+  file_uploaded: Flag,
+  ...std,
+});
+export type DocumentRow = z.infer<typeof DocumentRow>;
+
+export const DocumentLinkRow = z.object({
+  id: Id,
+  document_id: Id,
+  target_type: z.enum(['transaction', 'purchase', 'occurrence']),
+  target_id: z.string(),
+  ...std,
+});
+export type DocumentLinkRow = z.infer<typeof DocumentLinkRow>;
+
+export const ProductAliasRow = z.object({ id: Id, alias_text: z.string(), product_id: Id, ...std });
+export type ProductAliasRow = z.infer<typeof ProductAliasRow>;
+
 /** Tables the client mirrors, with their row schemas. Extended phase by phase. */
 export const ROW_SCHEMAS = {
   settings: SettingsRow,
@@ -358,6 +388,9 @@ export const ROW_SCHEMAS = {
   locations: LocationRow,
   inventory_lots: InventoryLotRow,
   inventory_movements: InventoryMovementRow,
+  documents: DocumentRow,
+  document_links: DocumentLinkRow,
+  product_aliases: ProductAliasRow,
 } as const;
 
 export const SyncedTable = z.enum([
@@ -385,6 +418,9 @@ export const SyncedTable = z.enum([
   'locations',
   'inventory_lots',
   'inventory_movements',
+  'documents',
+  'document_links',
+  'product_aliases',
 ]);
 export type SyncedTable = z.infer<typeof SyncedTable>;
 

@@ -17,12 +17,32 @@ Live app: https://aurelle.aurelle-api.workers.dev (deployed 2026-11-30).
 | 4 | Financial dashboard | **Complete** — deployed 2026-11-30 (report below) |
 | 5 | Shopping management | **Complete** — deployed 2026-11-30 (report below) |
 | 6 | Household inventory | **Complete** — deployed 2026-11-30 (report below) |
-| 7 | Receipts & documents | Not started |
+| 7 | Receipts & documents | **Complete** — deployed 2026-12-01 (report below) |
 | 8 | Recipes & meals | Not started |
 | 9 | Insights & intelligence | Not started |
 | 10 | Quality, security & release | Not started |
 
 ---
+
+## Phase 7 — report (2026-12-01)
+
+**Implemented**
+- Core `receipts.ts`: deterministic NZ receipt parser (merchant from known stores/top lines, day-first and written dates with plausibility, TOTAL/BALANCE/EFTPOS total, GST, item lines with quantities and discounts, confidence score) and `matchReceipt` (same total ±50c, ±3 days, merchant similarity; never offers an already-linked transaction).
+- Migration 0008: `documents` (unique SHA-256), server-only `document_files` (bytes), `document_links`, `product_aliases` (R11 learned wording).
+- Operations `document.create` (duplicate image refused), `document.review` (the user's corrected reading), `document.link` (to a transaction, purchase or bill occurrence — creates no money; linking twice is a no-op), `document.archive`, `alias.set`.
+- Worker `PUT/GET /api/documents/:id/file`: re-hashes uploaded bytes and refuses any mismatch or type change; signed-in + CSRF header.
+- On-device pipeline: grayscale WebP/JPEG compression (~100–300 KB), SHA-256, **Tesseract.js self-hosted** (`/ocr/`, CSP `'self' 'wasm-unsafe-eval'`, cached by the service worker on first use, works offline after), local image copy in IndexedDB, upload during sync after the document record is accepted.
+- UI: Capture → “Scan receipt or bill”; review sheet (image, merchant/date/total/GST, low-confidence hint) with **Attach to an existing expense**, **Record a new expense** (itemised via the checkout operation, optional pantry stocking, learned product wording) or simple, **Attach to a bill** (sets the occurrence's known amount), or **Just file it**; Receipts & bills page with viewer and archive.
+
+| Gate criterion | Status | Evidence |
+|---|---|---|
+| A receipt can be uploaded, reviewed, corrected and linked to existing or new records without duplicate expenses | ✅ | contracts: attaching creates no transaction and no spending; second link is a no-op; duplicate image refused; bill occurrence link validated. api: file round-trip byte-exact; tampered bytes/type/unknown doc refused. `scripts/e2e/receipts.e2e.mjs` with **real OCR**: total read as $10.98 → Attach → expense count unchanged; same photo → refused; new receipt → exactly **one** new expense |
+
+Tests: **234 passing** (core 117 · contracts 60 · api 36 · web 21) + 6 end-to-end scripts. Remote D1 at migration 0008.
+
+**Decision D-029** (storage, resolving Q4): images in D1 rather than R2 — no card or sign-up needed, ~2,000+ receipts within the free 500 MB; migrate to R2 later if needed. **Bug fixed:** the server's column-name guard rejected names with digits (`sha256`).
+
+**Known issues:** OCR accuracy on crumpled/thermal receipts will be lower than on clean images — every field stays editable and the parser flags low confidence; PDF bills can be filed but not read (images only); the first scan downloads ~15 MB once.
 
 ## Phase 6 — report (2026-11-30)
 

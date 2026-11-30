@@ -10,6 +10,7 @@ import { PantryPage } from '../features/pantry/PantryPage.tsx';
 import { ListsPage } from '../features/lists/ListsPage.tsx';
 import { ListPage } from '../features/lists/ListPage.tsx';
 import { MoneyPage } from '../features/money/MoneyPage.tsx';
+import { DocumentsPage } from '../features/documents/DocumentsPage.tsx';
 import { SettingsPage } from '../features/settings/SettingsPage.tsx';
 import { OnboardingFlow } from '../features/onboarding/OnboardingFlow.tsx';
 import { Skeleton } from '../ui/Skeleton.tsx';
@@ -29,6 +30,7 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <TodayPage /> },
           { path: 'money', element: <MoneyPage /> },
+          { path: 'money/documents', element: <DocumentsPage /> },
           { path: 'lists', element: <ListsPage /> },
           { path: 'lists/:id', element: <ListPage /> },
           { path: 'pantry', element: <PantryPage /> },

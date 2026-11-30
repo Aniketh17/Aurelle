@@ -33,7 +33,7 @@ export async function applyOps(db: D1Database, body: unknown): Promise<OpResult[
   return results;
 }
 
-const FIELD = /^[a-z_]+$/;
+const FIELD = /^[a-z_][a-z0-9_]*$/;
 
 /** Read access for the planner. Table names are checked against the synced-table enum. */
 export function d1Reader(db: D1Database): Reader {

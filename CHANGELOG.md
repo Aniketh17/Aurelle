@@ -4,6 +4,11 @@ All notable changes to AURELLE. Format: [Keep a Changelog](https://keepachangelo
 
 ## [Unreleased]
 
+### Added — 2026-12-01 · Phase 7 (receipts & documents)
+- Deterministic receipt parser and receipt-to-transaction matching; documents, files, links, learned aliases (migration 0008).
+- On-device OCR (self-hosted Tesseract.js), image compression and fingerprinting, verified uploads.
+- Scan receipt/bill: attach, record (itemised with pantry), attach to bill, or file; Receipts & bills page.
+
 ### Added — 2026-11-30 · Phase 6 (household inventory)
 - Inventory engine (FEFO, units, low stock, waste, audit); locations, lots and movements (migration 0007).
 - Pantry screen, stock sheets, add/scan to pantry; checkout stocks the pantry; Today “At home”.

@@ -334,6 +334,43 @@ export const ProductStockPayload = z
   .strict();
 
 /* ------------------------------------------------------------------ */
+/* Documents (Phase 7)                                                 */
+/* ------------------------------------------------------------------ */
+
+const DocType = z.enum(['receipt', 'bill', 'invoice', 'other']);
+
+export const DocumentCreatePayload = z
+  .object({
+    id: Id,
+    doc_type: DocType,
+    mime: z.enum(['image/webp', 'image/jpeg', 'image/png', 'application/pdf']),
+    byte_size: z.number().int().positive().max(1_900_000),
+    sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    captured_on: CalendarDate,
+  })
+  .strict();
+
+/** The user's corrected reading of the document (OCR only ever suggests). */
+export const DocumentReviewPayload = z
+  .object({
+    id: Id,
+    doc_type: DocType,
+    merchant_text: z.string().trim().max(80).nullable(),
+    doc_date: CalendarDate.nullable(),
+    total_cents: NonNegativeCents.nullable(),
+    gst_cents: NonNegativeCents.nullable(),
+    extraction_json: z.string().max(40_000).nullable(),
+  })
+  .strict();
+
+/** Attach to an existing record — creates no money (brief §4E). */
+export const DocumentLinkPayload = z
+  .object({ id: Id, target_type: z.enum(['transaction', 'purchase', 'occurrence']), target_id: z.string().min(1).max(80) })
+  .strict();
+
+export const AliasSetPayload = z.object({ alias_text: z.string().trim().min(2).max(80), product_id: Id }).strict();
+
+/* ------------------------------------------------------------------ */
 /* The operation union                                                 */
 /* ------------------------------------------------------------------ */
 
@@ -370,6 +407,11 @@ export const Operation = z.discriminatedUnion('type', [
   op('inventory.consume', InventoryConsumePayload),
   op('inventory.adjust', InventoryAdjustPayload),
   op('product.stock', ProductStockPayload),
+  op('document.create', DocumentCreatePayload),
+  op('document.review', DocumentReviewPayload),
+  op('document.link', DocumentLinkPayload),
+  op('document.archive', IdPayload),
+  op('alias.set', AliasSetPayload),
 ]);
 export type Operation = z.infer<typeof Operation>;
 export type OperationType = Operation['type'];

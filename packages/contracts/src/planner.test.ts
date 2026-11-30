@@ -424,6 +424,43 @@ describe('inventory (Phase 6 gate): purchases and consumption update quantities 
   });
 });
 
+describe('documents (Phase 7 gate): attaching never creates money; duplicates refused', () => {
+  const sha = (c: string) => c.repeat(64);
+  const create = (id: string, s = sha('a')) => run('document.create', { id, doc_type: 'receipt', mime: 'image/webp', byte_size: 180_000, sha256: s, captured_on: '2026-12-05' });
+
+  it('attaching a receipt to an existing expense creates no new expense', async () => {
+    const e = expense(8420, [{ cat: 'groceries', amount: 8420 }]);
+    await run('txn.record', e.payload);
+    const txnsBefore = db.live('transactions').length;
+    const spentBefore = totalSpending(ledger(), ...DEC);
+    await create('d1');
+    await run('document.review', { id: 'd1', doc_type: 'receipt', merchant_text: 'Pak’nSave', doc_date: '2026-12-05', total_cents: 8420, gst_cents: 1098, extraction_json: null });
+    await run('document.link', { id: 'd1', target_type: 'transaction', target_id: e.id });
+    expect(db.live('transactions').length).toBe(txnsBefore);
+    expect(totalSpending(ledger(), ...DEC)).toBe(spentBefore);
+    expect((await db.get('documents', 'd1'))!.status).toBe('linked');
+    // Linking twice is a no-op, not a second link.
+    expect(await planOp(Operation.parse({ op_id: uid(), client_time: NOW, type: 'document.link', payload: { id: 'd1', target_type: 'transaction', target_id: e.id } }), db, NOW)).toEqual([]);
+  });
+
+  it('the same image can’t be filed twice', async () => {
+    await create('d1');
+    await rejects('document.create', { id: 'd2', doc_type: 'receipt', mime: 'image/webp', byte_size: 1, sha256: sha('a'), captured_on: '2026-12-05' }, /already filed/);
+  });
+
+  it('a bill can be attached to its scheduled occurrence', async () => {
+    await create('d3', sha('b'));
+    await run('document.link', { id: 'd3', target_type: 'occurrence', target_id: `${rent}:2026-12-04` });
+    await rejects('document.link', { id: 'd3', target_type: 'occurrence', target_id: `${rent}:2026-12-05` }, /not one of this bill/);
+  });
+
+  it('learns receipt wording for products', async () => {
+    await run('product.upsert', { id: 'paneer', name: 'Paneer', brand: null, barcode: null, product_category: 'dairy', expense_category_id: 'groceries', unit: 'g', pack_qty: 200, pack_unit: 'g', external_source: null });
+    await run('alias.set', { alias_text: 'paneer  blk 200g', product_id: 'paneer' });
+    expect(db.live('product_aliases')[0]).toMatchObject({ alias_text: 'PANEER BLK 200G', product_id: 'paneer' });
+  });
+});
+
 describe('categories, schedules and accounts', () => {
   it('creates and renames categories; built-ins keep their kind', async () => {
     await run('category.upsert', { id: 'pets', name: 'Pets', kind: 'expense', grp: 'lifestyle', icon: 'CircleDashed', color: 'clay' });

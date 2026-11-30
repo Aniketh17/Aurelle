@@ -15,6 +15,14 @@ export interface MetaItem {
   value: unknown;
 }
 
+export interface FileItem {
+  id: string;
+  blob: Blob;
+  mime: string;
+  /** 0 = waiting to upload, 1 = on the server */
+  uploaded: 0 | 1;
+}
+
 /** Work-in-progress forms saved on the device (e.g. onboarding resumes where you left off). */
 export interface DraftItem {
   key: 'onboarding';
@@ -51,6 +59,11 @@ export class AurelleDB extends Dexie {
   locations!: EntityTable<RowOf<'locations'>, 'id'>;
   inventory_lots!: EntityTable<RowOf<'inventory_lots'>, 'id'>;
   inventory_movements!: EntityTable<RowOf<'inventory_movements'>, 'id'>;
+  documents!: EntityTable<RowOf<'documents'>, 'id'>;
+  document_links!: EntityTable<RowOf<'document_links'>, 'id'>;
+  product_aliases!: EntityTable<RowOf<'product_aliases'>, 'id'>;
+  /** Device-only copies of document images; uploaded by sync (not a synced table). */
+  files!: EntityTable<FileItem, 'id'>;
   outbox!: EntityTable<OutboxItem, 'op_id'>;
   meta!: EntityTable<MetaItem, 'key'>;
   drafts!: EntityTable<DraftItem, 'key'>;
@@ -95,6 +108,12 @@ export class AurelleDB extends Dexie {
       inventory_lots: 'id, product_id, status, expires_on',
       inventory_movements: 'id, lot_id, product_id',
     });
+    this.version(7).stores({
+      documents: 'id, status, sha256, doc_date',
+      document_links: 'id, document_id, target_id',
+      product_aliases: 'id, product_id',
+      files: 'id, uploaded',
+    });
   }
 }
 
@@ -110,6 +129,7 @@ export const SYNCED_TABLE_NAMES: SyncedTable[] = [
   'people', 'merchants', 'transaction_lines', 'ious', 'settlements', 'occurrence_states', 'balance_checks', 'planned_expenses',
   'products', 'shopping_lists', 'list_items', 'purchases', 'purchase_items', 'price_observations',
   'locations', 'inventory_lots', 'inventory_movements',
+  'documents', 'document_links', 'product_aliases',
 ];
 
 export async function getMeta<T>(key: MetaItem['key']): Promise<T | undefined> {

@@ -38,6 +38,9 @@ Status legend: **PROPOSED** (awaiting owner approval) · **APPROVED** · **REJEC
 | D-027 | Merchant id = slug of the name (`m-paknsave`) | Merchant memory without cross-device conflicts | APPROVED |
 | D-028 | Occurrence state `pending` stores a known bill amount without paying/skipping | Bills with estimates (power) can be updated when the invoice arrives | APPROVED |
 
+| D-029 | Receipt/bill images stored compressed in a server-only D1 table (not R2); metadata syncs, images fetched on demand; device keeps a local copy | Free with no card/sign-up; ~2,000+ receipts in 500 MB; portable to R2 later | APPROVED (routine; resolves Q4) |
+| D-030 | OCR engine self-hosted under /ocr (copied from node_modules at build, not committed); CSP adds 'wasm-unsafe-eval' | Privacy, offline use, strict CSP | APPROVED |
+
 ## Owner answers
 
 | ID | Question | Answer (2026-11-30) |
