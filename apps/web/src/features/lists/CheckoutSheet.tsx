@@ -7,7 +7,8 @@ import { OpRejected, submit } from '../../data/ops.ts';
 import type { ShoppingData } from '../../data/shopping.ts';
 import { Amount } from '../../ui/Amount.tsx';
 import { Button } from '../../ui/Button.tsx';
-import { AmountField, DateField } from '../../ui/Inputs.tsx';
+import { AmountField, DateField, Switch } from '../../ui/Inputs.tsx';
+import { guessLocation } from '../pantry/StockSheets.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { AccountSelect } from '../money/fields.tsx';
@@ -41,6 +42,7 @@ export function CheckoutSheet({
   const [date, setDate] = useState(today);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [stockIt, setStockIt] = useState(true);
 
   useEffect(() => {
     if (!open) return;
@@ -88,6 +90,7 @@ export function CheckoutSheet({
             line_total_cents: itemCents[k]!,
             category_id: product?.expense_category_id ?? 'groceries',
             price_observation_id: i.product_id ? uuidv7() : null,
+            stock: stockIt && i.product_id ? { lot_id: uuidv7(), movement_id: uuidv7(), location_id: guessLocation(product), expires_on: null } : null,
           };
         }),
         adjustment_cents: diff,
@@ -126,6 +129,7 @@ export function CheckoutSheet({
             {formatMoney(Math.abs(diff))} {diff > 0 ? 'more than the items (bag fee, extras)' : 'less than the items (discount)'} — included in the same expense so it matches your receipt.
           </p>
         )}
+        <Switch label="Put bought items in the pantry" description="Adds what you bought to your home stock. Set use-by dates in Pantry." checked={stockIt} onChange={setStockIt} />
         <div className="grid grid-cols-2 gap-3">
           <AccountSelect accounts={L.accounts} value={account} onChange={setAccount} />
           <DateField label="Date" value={date} max={today} onChange={setDate} />

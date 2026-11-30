@@ -6,7 +6,7 @@ import { startSyncTriggers } from '../data/sync.ts';
 import { useApplyTheme } from '../lib/theme.ts';
 import { SignIn, Splash } from '../features/auth/SignIn.tsx';
 import { TodayPage } from '../features/today/TodayPage.tsx';
-import { PantryPage } from '../features/placeholders.tsx';
+import { PantryPage } from '../features/pantry/PantryPage.tsx';
 import { ListsPage } from '../features/lists/ListsPage.tsx';
 import { ListPage } from '../features/lists/ListPage.tsx';
 import { MoneyPage } from '../features/money/MoneyPage.tsx';

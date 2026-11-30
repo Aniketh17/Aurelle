@@ -1,7 +1,9 @@
 import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { ChevronRight, Scale } from 'lucide-react';
-import { daysBetween, formatCalendarDate, formatMoney, live, myShare, partOfDay, recentTransactions, todayIn, type Occurrence } from '@aurelle/core';
+import { daysBetween, expiringSoon, formatCalendarDate, formatMoney, formatQty, live, lowStock, myShare, partOfDay, recentTransactions, todayIn, type Occurrence } from '@aurelle/core';
+import { useShopping } from '../../data/shopping.ts';
+import { expiryLabel } from '../pantry/PantryPage.tsx';
 import type { SettingsRow } from '@aurelle/contracts';
 import { STEPS, type Draft } from '../onboarding/draft.ts';
 import { useOnboardingDraft, useSettingsState } from '../../data/hooks.ts';
@@ -78,8 +80,11 @@ function Overview({ settings }: { settings: SettingsRow }) {
 
 function OverviewBody({ L, d, settings }: { L: LedgerData; d: Dashboard; settings: SettingsRow }) {
   const capture = useCapture();
+  const S = useShopping();
   const [showSts, setShowSts] = useState(false);
   const today = d.today;
+  const expiring = S ? expiringSoon(S.lots, today, 2).slice(0, 4) : [];
+  const low = S ? lowStock(S.products, S.lots).slice(0, 4) : [];
 
   const lastCheck = live(L.checks).map((c) => c.date).sort().at(-1) ?? live(L.txns).filter((t) => t.kind === 'opening_balance').map((t) => t.date).sort()[0];
   const checkAge = lastCheck ? daysBetween(lastCheck, today) : 0;
@@ -179,6 +184,29 @@ function OverviewBody({ L, d, settings }: { L: LedgerData; d: Dashboard; setting
       {attention.length > 0 && (
         <Section title="Needs attention" className="mb-10" style={i(2)}>
           {attention.map((o) => billRow(o, true))}
+        </Section>
+      )}
+
+      {(expiring.length > 0 || low.length > 0) && S && (
+        <Section title="At home" action={<Link to="/pantry" className="type-caption text-gold-ink">Pantry</Link>} className="mb-10" style={i(3)}>
+          {expiring.map((l) => {
+            const e = expiryLabel(l.expires_on, today)!;
+            return (
+              <Link key={l.id} to="/pantry" className="flex min-h-14 items-center justify-between gap-3 border-b border-line py-3 last:border-b-0">
+                <span className="truncate text-[0.9375rem]">{S.productById.get(l.product_id)?.name}</span>
+                <span className={e.tone === 'critical' ? 'type-body-sm text-critical' : 'type-body-sm text-attention'}>{e.text}</span>
+              </Link>
+            );
+          })}
+          {low.map((x) => {
+            const p = S.productById.get(x.product_id);
+            return (
+              <Link key={x.product_id} to="/pantry" className="flex min-h-14 items-center justify-between gap-3 border-b border-line py-3 last:border-b-0">
+                <span className="truncate text-[0.9375rem]">{p?.name}</span>
+                <span className="type-body-sm text-attention">Running low{p ? ` · ${formatQty(x.stock, p.unit)} left` : ''}</span>
+              </Link>
+            );
+          })}
         </Section>
       )}
 

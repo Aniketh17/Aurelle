@@ -274,6 +274,8 @@ export const CheckoutPayload = z
           line_total_cents: NonNegativeCents,
           category_id: Id,
           price_observation_id: Id.nullable(),
+          /** Put this item into the pantry (Phase 6). Requires a product. */
+          stock: z.object({ lot_id: Id, movement_id: Id, location_id: Id.nullable(), expires_on: CalendarDate.nullable() }).nullable().optional(),
         }),
       )
       .min(1)
@@ -287,6 +289,49 @@ export const CheckoutPayload = z
   .strict()
   .refine((p) => p.items.reduce((s, i) => s + i.line_total_cents, 0) + p.adjustment_cents === p.total_cents, 'Items and adjustment must add up to the total paid.');
 export type CheckoutPayload = z.infer<typeof CheckoutPayload>;
+
+/* ------------------------------------------------------------------ */
+/* Inventory (Phase 6)                                                 */
+/* ------------------------------------------------------------------ */
+
+export const InventoryAddPayload = z
+  .object({
+    lot_id: Id,
+    movement_id: Id,
+    product_id: Id,
+    location_id: Id.nullable(),
+    quantity: Qty,
+    unit: Unit,
+    purchased_on: CalendarDate,
+    expires_on: CalendarDate.nullable(),
+    cost_cents: NonNegativeCents.nullable(),
+  })
+  .strict();
+
+export const InventoryConsumePayload = z
+  .object({
+    product_id: Id,
+    reason: z.enum(['consume', 'cook', 'discard', 'expire']),
+    date: CalendarDate,
+    /** Planned client-side with core `planConsumption` (FEFO); validated again by the planner. */
+    allocations: z.array(z.object({ movement_id: Id, lot_id: Id, quantity: Qty })).min(1).max(50),
+  })
+  .strict();
+
+export const InventoryAdjustPayload = z
+  .object({
+    lot_id: Id,
+    movement_id: Id,
+    quantity: z.number().min(0).max(1_000_000),
+    expires_on: CalendarDate.nullable(),
+    location_id: Id.nullable(),
+    date: CalendarDate,
+  })
+  .strict();
+
+export const ProductStockPayload = z
+  .object({ id: Id, low_stock_threshold: z.number().min(0).max(1_000_000).nullable(), default_location_id: Id.nullable() })
+  .strict();
 
 /* ------------------------------------------------------------------ */
 /* The operation union                                                 */
@@ -321,6 +366,10 @@ export const Operation = z.discriminatedUnion('type', [
   op('list_item.upsert', ListItemUpsertPayload),
   op('list_item.delete', IdPayload),
   op('checkout', CheckoutPayload),
+  op('inventory.add', InventoryAddPayload),
+  op('inventory.consume', InventoryConsumePayload),
+  op('inventory.adjust', InventoryAdjustPayload),
+  op('product.stock', ProductStockPayload),
 ]);
 export type Operation = z.infer<typeof Operation>;
 export type OperationType = Operation['type'];

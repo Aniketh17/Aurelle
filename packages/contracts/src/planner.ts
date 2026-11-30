@@ -714,6 +714,27 @@ export async function planOp(op: Operation, r: Reader, now: string): Promise<Mut
             }),
           );
         }
+        if (it.stock) {
+          if (!it.product_id) throw new Rejection(`“${it.name}” needs to be a product to go in the pantry.`);
+          if (it.stock.location_id) await need(r.get('locations', it.stock.location_id), 'That storage place no longer exists.');
+          out.push(
+            m('inventory_lots', {
+              id: it.stock.lot_id,
+              product_id: it.product_id,
+              location_id: it.stock.location_id,
+              quantity: it.quantity,
+              initial_quantity: it.quantity,
+              unit: it.unit,
+              purchase_item_id: it.id,
+              purchased_on: p.date,
+              expires_on: it.stock.expires_on,
+              cost_cents: it.line_total_cents,
+              status: 'active',
+              ...fresh(now),
+            }),
+            m('inventory_movements', { id: it.stock.movement_id, lot_id: it.stock.lot_id, product_id: it.product_id, delta: it.quantity, reason: 'purchase', occurred_on: p.date, ...fresh(now) }),
+          );
+        }
         if (it.list_item_id) {
           const li = await need(r.get('list_items', it.list_item_id), 'A list item no longer exists.');
           if (li.status === 'bought') throw new Rejection(`“${li.name}” was already bought.`);
@@ -721,6 +742,70 @@ export async function planOp(op: Operation, r: Reader, now: string): Promise<Mut
         }
       }
       return out;
+    }
+
+    case 'inventory.add': {
+      const p = op.payload;
+      if (await r.get('inventory_lots', p.lot_id)) throw new Rejection('This was already added.');
+      await need(r.get('products', p.product_id), 'That product no longer exists.');
+      if (p.location_id) await need(r.get('locations', p.location_id), 'That storage place no longer exists.');
+      return [
+        m('inventory_lots', {
+          id: p.lot_id,
+          product_id: p.product_id,
+          location_id: p.location_id,
+          quantity: p.quantity,
+          initial_quantity: p.quantity,
+          unit: p.unit,
+          purchase_item_id: null,
+          purchased_on: p.purchased_on,
+          expires_on: p.expires_on,
+          cost_cents: p.cost_cents,
+          status: 'active',
+          ...fresh(now),
+        }),
+        m('inventory_movements', { id: p.movement_id, lot_id: p.lot_id, product_id: p.product_id, delta: p.quantity, reason: 'purchase', occurred_on: p.purchased_on, ...fresh(now) }),
+      ];
+    }
+
+    case 'inventory.consume': {
+      const p = op.payload;
+      const out: Mutation[] = [];
+      const seen = new Set<string>();
+      for (const a of p.allocations) {
+        if (seen.has(a.lot_id)) throw new Rejection('Each lot can appear once.');
+        seen.add(a.lot_id);
+        if (await r.get('inventory_movements', a.movement_id)) throw new Rejection('This was already recorded.');
+        const lot = await need(r.get('inventory_lots', a.lot_id), 'That item is no longer in the pantry.');
+        if (lot.product_id !== p.product_id) throw new Rejection('That lot belongs to another product.');
+        if (lot.status !== 'active' || a.quantity > lot.quantity + 0.0005) throw new Rejection('There isn’t that much left.');
+        const left = Math.max(0, Math.round((lot.quantity - a.quantity) * 1000) / 1000);
+        const status = left > 0 ? 'active' : p.reason === 'discard' || p.reason === 'expire' ? 'discarded' : 'depleted';
+        out.push(
+          m('inventory_lots', bump(lot, { quantity: left, status }, now)),
+          m('inventory_movements', { id: a.movement_id, lot_id: lot.id, product_id: lot.product_id, delta: -a.quantity, reason: p.reason, occurred_on: p.date, ...fresh(now) }),
+        );
+      }
+      return out;
+    }
+
+    case 'inventory.adjust': {
+      const p = op.payload;
+      const lot = await need(r.get('inventory_lots', p.lot_id), 'That item is no longer in the pantry.');
+      if (p.location_id) await need(r.get('locations', p.location_id), 'That storage place no longer exists.');
+      const delta = Math.round((p.quantity - lot.quantity) * 1000) / 1000;
+      const out: Mutation[] = [
+        m('inventory_lots', bump(lot, { quantity: p.quantity, expires_on: p.expires_on, location_id: p.location_id, status: p.quantity > 0 ? 'active' : 'depleted' }, now)),
+      ];
+      if (delta !== 0) out.push(m('inventory_movements', { id: p.movement_id, lot_id: lot.id, product_id: lot.product_id, delta, reason: 'adjust', occurred_on: p.date, ...fresh(now) }));
+      return out;
+    }
+
+    case 'product.stock': {
+      const p = op.payload;
+      const prod = await need(r.get('products', p.id), 'That product no longer exists.');
+      if (p.default_location_id) await need(r.get('locations', p.default_location_id), 'That storage place no longer exists.');
+      return [m('products', bump(prod, { low_stock_threshold: p.low_stock_threshold, default_location_id: p.default_location_id }, now))];
     }
 
     case 'account.update': {

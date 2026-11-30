@@ -64,6 +64,12 @@ export function ListPage() {
   async function addItem(name: string, product: RowOf<'products'> | null, qty?: { qty: number; unit: Unit } | null, source: Item['source'] = 'manual') {
     const lp = lastPrice(S!, product?.id ?? null, list!.store_id);
     try {
+      // Every list item becomes a product, so it can be stocked in the pantry and price-tracked.
+      if (!product) {
+        const pid = uuidv7();
+        await submit('product.upsert', { id: pid, name, brand: null, barcode: null, product_category: 'food', expense_category_id: 'groceries', unit: qty?.unit ?? 'each', pack_qty: null, pack_unit: null, external_source: null });
+        product = { id: pid, unit: qty?.unit ?? 'each', pack_qty: null, pack_unit: null } as RowOf<'products'>;
+      }
       await submit('list_item.upsert', {
         id: uuidv7(),
         list_id: list!.id,

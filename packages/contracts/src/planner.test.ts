@@ -364,6 +364,66 @@ describe('shopping: list → checkout (Phase 5 gate)', () => {
   });
 });
 
+describe('inventory (Phase 6 gate): purchases and consumption update quantities correctly', async () => {
+  const { lotsConsistent, planConsumption, stockOf, wasteCost } = await import('@aurelle/core');
+  const lots = () => db.all('inventory_lots');
+  const moves = () => db.all('inventory_movements');
+
+  async function stockMilk() {
+    db.apply([{ table: 'locations', row: { id: 'fridge', name: 'Fridge', icon: 'Refrigerator', sort_order: 1, created_at: NOW, updated_at: NOW, deleted_at: null, version: 1 } } as never]);
+    await run('product.upsert', { id: 'milk', name: 'Milk', brand: null, barcode: null, product_category: 'dairy', expense_category_id: 'groceries', unit: 'l', pack_qty: 2, pack_unit: 'l', external_source: null });
+    // A checkout that stocks the pantry: 2 × 2 L with different expiry dates.
+    await run('checkout', {
+      purchase_id: 'P1', txn_id: 'T1', list_id: null, store_id: null, merchant: null, account_id: bank, date: '2026-12-01',
+      items: [
+        { id: 'pi1', list_item_id: null, product_id: 'milk', name: 'Milk', quantity: 2, unit: 'l', line_total_cents: 450, category_id: 'groceries', price_observation_id: null, stock: { lot_id: 'lotA', movement_id: 'mA', location_id: 'fridge', expires_on: '2026-12-09' } },
+        { id: 'pi2', list_item_id: null, product_id: 'milk', name: 'Milk', quantity: 2, unit: 'l', line_total_cents: 450, category_id: 'groceries', price_observation_id: null, stock: { lot_id: 'lotB', movement_id: 'mB', location_id: 'fridge', expires_on: '2026-12-04' } },
+      ],
+      adjustment_cents: 0, adjustment_category_id: null, total_cents: 900,
+    });
+  }
+
+  it('a checkout puts exactly what was bought into the pantry (and records one expense)', async () => {
+    await stockMilk();
+    expect(stockOf(lots(), 'milk', 'l')).toBe(4);
+    expect(db.live('transactions').filter((t) => t.source === 'checkout')).toHaveLength(1);
+    expect(lotsConsistent(lots(), moves())).toEqual([]);
+  });
+
+  it('using some takes from the earliest-expiring lot first, across units', async () => {
+    await stockMilk();
+    const plan = planConsumption(lots(), 'milk', 2500, 'ml')!;
+    expect(plan.map((a) => [a.lot_id, a.quantity])).toEqual([['lotB', 2], ['lotA', 0.5]]);
+    await run('inventory.consume', { product_id: 'milk', reason: 'consume', date: '2026-12-03', allocations: plan.map((a, i) => ({ movement_id: `c${i}`, ...a })) });
+    expect(stockOf(lots(), 'milk', 'l')).toBe(1.5);
+    expect((await db.get('inventory_lots', 'lotB'))!.status).toBe('depleted');
+    expect(lotsConsistent(lots(), moves())).toEqual([]);
+  });
+
+  it('refuses to take more than a lot holds', async () => {
+    await stockMilk();
+    await rejects('inventory.consume', { product_id: 'milk', reason: 'consume', date: '2026-12-03', allocations: [{ movement_id: 'x', lot_id: 'lotB', quantity: 2.5 }] }, /isn’t that much/);
+  });
+
+  it('discarding records waste cost; adjusting corrects a count — both audited', async () => {
+    await stockMilk();
+    await run('inventory.consume', { product_id: 'milk', reason: 'discard', date: '2026-12-05', allocations: [{ movement_id: 'd1', lot_id: 'lotB', quantity: 2 }] });
+    expect((await db.get('inventory_lots', 'lotB'))!.status).toBe('discarded');
+    expect(wasteCost(lots(), moves(), '2026-12-01', '2026-12-31')).toBe(450);
+    await run('inventory.adjust', { lot_id: 'lotA', movement_id: 'adj1', quantity: 1.75, expires_on: '2026-12-10', location_id: 'fridge', date: '2026-12-06' });
+    expect(stockOf(lots(), 'milk', 'l')).toBe(1.75);
+    expect(lotsConsistent(lots(), moves())).toEqual([]);
+  });
+
+  it('manual add and low-stock threshold', async () => {
+    await stockMilk();
+    await run('inventory.add', { lot_id: 'lotC', movement_id: 'mC', product_id: 'milk', location_id: null, quantity: 1, unit: 'l', purchased_on: '2026-12-02', expires_on: null, cost_cents: null });
+    await run('product.stock', { id: 'milk', low_stock_threshold: 1, default_location_id: 'fridge' });
+    expect(stockOf(lots(), 'milk', 'l')).toBe(5);
+    expect((await db.get('products', 'milk'))!.low_stock_threshold).toBe(1);
+  });
+});
+
 describe('categories, schedules and accounts', () => {
   it('creates and renames categories; built-ins keep their kind', async () => {
     await run('category.upsert', { id: 'pets', name: 'Pets', kind: 'expense', grp: 'lifestyle', icon: 'CircleDashed', color: 'clay' });

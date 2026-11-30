@@ -7,3 +7,4 @@ export * from './periods.ts';
 export * from './obligations.ts';
 export * from './dashboard.ts';
 export * from './units.ts';
+export * from './inventory.ts';

@@ -4,6 +4,10 @@ All notable changes to AURELLE. Format: [Keep a Changelog](https://keepachangelo
 
 ## [Unreleased]
 
+### Added — 2026-11-30 · Phase 6 (household inventory)
+- Inventory engine (FEFO, units, low stock, waste, audit); locations, lots and movements (migration 0007).
+- Pantry screen, stock sheets, add/scan to pantry; checkout stocks the pantry; Today “At home”.
+
 ### Added — 2026-11-30 · Phase 5 (shopping)
 - Units engine; products, lists, purchases, price history (migration 0006); single-operation checkout that records one expense.
 - Barcode lookup via the Worker (Open Food/Products Facts, cached) and camera scanning (ZXing on iPhone).

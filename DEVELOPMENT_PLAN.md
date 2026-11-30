@@ -16,13 +16,31 @@ Live app: https://aurelle.aurelle-api.workers.dev (deployed 2026-11-30).
 | 3 | Financial engine | **Complete** — deployed 2026-11-30 (report below) |
 | 4 | Financial dashboard | **Complete** — deployed 2026-11-30 (report below) |
 | 5 | Shopping management | **Complete** — deployed 2026-11-30 (report below) |
-| 6 | Household inventory | Not started |
+| 6 | Household inventory | **Complete** — deployed 2026-11-30 (report below) |
 | 7 | Receipts & documents | Not started |
 | 8 | Recipes & meals | Not started |
 | 9 | Insights & intelligence | Not started |
 | 10 | Quality, security & release | Not started |
 
 ---
+
+## Phase 6 — report (2026-11-30)
+
+**Implemented**
+- Core `inventory.ts`: stock across lots and units, first-expiring-first-out consumption planning with unit conversion, expiring-soon, low-stock, waste cost (R6), and an audit check (lot = initial + Σ movements).
+- Migration 0007: `locations` (Pantry, Fridge, Freezer, Bathroom, Laundry, Cleaning — seeded and synced), `inventory_lots`, `inventory_movements`.
+- Operations `inventory.add`, `inventory.consume` (consume/cook/discard/expire; per-lot allocations re-validated), `inventory.adjust` (count, use-by, place — audited), `product.stock` (low-stock threshold, default place). `checkout` can now stock the pantry in the same atomic operation (lot + purchase movement linked to the purchase item, with cost).
+- UI: Pantry “What you have” (filters: all / expiring / running low / by place; quantities in real units; nearest use-by), item sheet (lots with edit, use some in any compatible unit, used it all, throw out → waste, low-stock reminder, add to shopping list), add-to-pantry sheet (reuses an existing product by name; scan → confirm → add). Checkout “Put bought items in the pantry” (default on). New list items become products automatically. Today “At home” section: expiring within 2 days and running low.
+
+| Gate criterion | Status | Evidence |
+|---|---|---|
+| Purchases and consumption update inventory quantities correctly | ✅ | core 7 inventory tests; contracts: checkout stocks 2×2 L with different use-by dates → 4 L; using 2,500 ml takes the earlier lot first (2 L + 0.5 L); over-consumption refused; discard → waste $4.50; adjust audited; **lot = initial + Σ movements holds after every step**. `scripts/e2e/pantry.e2e.mjs`: checkout → item in pantry (×1); 2 L − 500 ml → **1.5 L**; used it all → removed |
+
+Tests: **218 passing** (core 108 · contracts 56 · api 33 · web 21) + 5 end-to-end scripts. Remote D1 at migration 0007.
+
+**Bug found and fixed:** adding an item by typing an existing product’s name created a duplicate product — now reuses it.
+
+**Known issues:** use-by dates are not captured at checkout (set them in Pantry); no automatic “expired” sweep — expired lots are flagged until you mark them used or thrown out.
 
 ## Phase 5 — report (2026-11-30)
 

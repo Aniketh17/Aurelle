@@ -11,13 +11,16 @@ export interface ShoppingData {
   purchaseItems: RowOf<'purchase_items'>[];
   prices: RowOf<'price_observations'>[];
   stores: RowOf<'stores'>[];
+  locations: RowOf<'locations'>[];
+  lots: RowOf<'inventory_lots'>[];
+  movements: RowOf<'inventory_movements'>[];
   productById: Map<string, RowOf<'products'>>;
   storeById: Map<string, RowOf<'stores'>>;
 }
 
 export function useShopping(): ShoppingData | undefined {
   return useLiveQuery(async () => {
-    const [lists, items, products, purchases, purchaseItems, prices, stores] = await Promise.all([
+    const [lists, items, products, purchases, purchaseItems, prices, stores, locations, lots, movements] = await Promise.all([
       db.shopping_lists.toArray(),
       db.list_items.toArray(),
       db.products.toArray(),
@@ -25,6 +28,9 @@ export function useShopping(): ShoppingData | undefined {
       db.purchase_items.toArray(),
       db.price_observations.toArray(),
       db.stores.orderBy('sort_order').toArray(),
+      db.locations.orderBy('sort_order').toArray(),
+      db.inventory_lots.toArray(),
+      db.inventory_movements.toArray(),
     ]);
     return {
       lists: live(lists),
@@ -34,6 +40,9 @@ export function useShopping(): ShoppingData | undefined {
       purchaseItems: live(purchaseItems),
       prices: live(prices),
       stores: live(stores),
+      locations: live(locations),
+      lots: live(lots),
+      movements: live(movements),
       productById: new Map(products.map((p) => [p.id, p])),
       storeById: new Map(stores.map((s) => [s.id, s])),
     };

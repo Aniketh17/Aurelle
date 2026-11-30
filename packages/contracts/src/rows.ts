@@ -302,6 +302,36 @@ export const PriceObservationRow = z.object({
 });
 export type PriceObservationRow = z.infer<typeof PriceObservationRow>;
 
+export const LocationRow = z.object({ id: Id, name: z.string(), icon: z.string(), sort_order: z.number().int(), ...std });
+export type LocationRow = z.infer<typeof LocationRow>;
+
+export const InventoryLotRow = z.object({
+  id: Id,
+  product_id: Id,
+  location_id: Id.nullable(),
+  quantity: z.number(),
+  initial_quantity: z.number(),
+  unit: UnitEnum,
+  purchase_item_id: Id.nullable(),
+  purchased_on: CalendarDate,
+  expires_on: CalendarDate.nullable(),
+  cost_cents: Cents.nullable(),
+  status: z.enum(['active', 'depleted', 'discarded']),
+  ...std,
+});
+export type InventoryLotRow = z.infer<typeof InventoryLotRow>;
+
+export const InventoryMovementRow = z.object({
+  id: Id,
+  lot_id: Id,
+  product_id: Id,
+  delta: z.number(),
+  reason: z.enum(['purchase', 'consume', 'cook', 'adjust', 'discard', 'expire']),
+  occurred_on: CalendarDate,
+  ...std,
+});
+export type InventoryMovementRow = z.infer<typeof InventoryMovementRow>;
+
 /** Tables the client mirrors, with their row schemas. Extended phase by phase. */
 export const ROW_SCHEMAS = {
   settings: SettingsRow,
@@ -325,6 +355,9 @@ export const ROW_SCHEMAS = {
   purchases: PurchaseRow,
   purchase_items: PurchaseItemRow,
   price_observations: PriceObservationRow,
+  locations: LocationRow,
+  inventory_lots: InventoryLotRow,
+  inventory_movements: InventoryMovementRow,
 } as const;
 
 export const SyncedTable = z.enum([
@@ -349,6 +382,9 @@ export const SyncedTable = z.enum([
   'purchases',
   'purchase_items',
   'price_observations',
+  'locations',
+  'inventory_lots',
+  'inventory_movements',
 ]);
 export type SyncedTable = z.infer<typeof SyncedTable>;
 
