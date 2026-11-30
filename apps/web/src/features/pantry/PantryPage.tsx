@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Barcode, Plus, Refrigerator, Soup } from 'lucide-react';
+import { useSearchParams } from 'react-router';
+import { Barcode, Plus, Refrigerator } from 'lucide-react';
+import { CookTab } from './Cook.tsx';
 import { daysBetween, expiringSoon, formatCalendarDate, formatQty, lowStock, stockOf, todayIn, type Unit } from '@aurelle/core';
 
 import { useSettings } from '../../data/hooks.ts';
@@ -29,7 +31,9 @@ type Filter = 'all' | 'expiring' | 'low' | string;
 export function PantryPage() {
   const S = useShopping();
   const settings = useSettings();
-  const [view, setView] = useState<'have' | 'cook'>('have');
+  const [params, setParams] = useSearchParams();
+  const view = params.get('view') === 'cook' ? 'cook' : 'have';
+  const setView = (v: 'have' | 'cook') => setParams(v === 'cook' ? { view: 'cook' } : {}, { replace: true });
   const [filter, setFilter] = useState<Filter>('all');
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState<{ productId: string | null; name?: string; qty?: { qty: number; unit: Unit } | null } | null>(null);
@@ -62,9 +66,7 @@ export function PantryPage() {
       <Segmented label="Pantry view" value={view} onChange={setView} options={[{ value: 'have', label: 'What you have' }, { value: 'cook', label: 'Cook' }]} className="mb-8" />
 
       {view === 'cook' ? (
-        <EmptyState icon={<Soup className="size-6" strokeWidth={1.5} />} title="Recipes arrive next" className="rise">
-          Vegetarian suggestions from what’s in your pantry — using what expires first — come in the next build.
-        </EmptyState>
+        <CookTab S={S} today={today} />
       ) : (
         <>
           <div className="mb-6 flex gap-2">

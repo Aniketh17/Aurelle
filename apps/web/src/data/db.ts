@@ -62,6 +62,8 @@ export class AurelleDB extends Dexie {
   documents!: EntityTable<RowOf<'documents'>, 'id'>;
   document_links!: EntityTable<RowOf<'document_links'>, 'id'>;
   product_aliases!: EntityTable<RowOf<'product_aliases'>, 'id'>;
+  user_recipes!: EntityTable<RowOf<'user_recipes'>, 'id'>;
+  recipe_favourites!: EntityTable<RowOf<'recipe_favourites'>, 'id'>;
   /** Device-only copies of document images; uploaded by sync (not a synced table). */
   files!: EntityTable<FileItem, 'id'>;
   outbox!: EntityTable<OutboxItem, 'op_id'>;
@@ -114,6 +116,7 @@ export class AurelleDB extends Dexie {
       product_aliases: 'id, product_id',
       files: 'id, uploaded',
     });
+    this.version(8).stores({ user_recipes: 'id', recipe_favourites: 'id' });
   }
 }
 
@@ -129,7 +132,7 @@ export const SYNCED_TABLE_NAMES: SyncedTable[] = [
   'people', 'merchants', 'transaction_lines', 'ious', 'settlements', 'occurrence_states', 'balance_checks', 'planned_expenses',
   'products', 'shopping_lists', 'list_items', 'purchases', 'purchase_items', 'price_observations',
   'locations', 'inventory_lots', 'inventory_movements',
-  'documents', 'document_links', 'product_aliases',
+  'documents', 'document_links', 'product_aliases', 'user_recipes', 'recipe_favourites',
 ];
 
 export async function getMeta<T>(key: MetaItem['key']): Promise<T | undefined> {

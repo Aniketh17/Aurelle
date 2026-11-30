@@ -461,6 +461,32 @@ describe('documents (Phase 7 gate): attaching never creates money; duplicates re
   });
 });
 
+describe('recipes', () => {
+  const recipe = (extra: Partial<OpOf<'recipe.upsert'>['payload']> = {}): OpOf<'recipe.upsert'>['payload'] => ({
+    id: 'r1', title: 'Toast', summary: null, servings: 1, minutes: 5, difficulty: 'easy',
+    ingredients: [{ ingredient_id: 'bread', qty: 1, unit: 'each', optional: false }], steps: ['Toast it.'], ...extra,
+  });
+
+  it('saves your own recipe and refuses unknown ingredients', async () => {
+    await run('recipe.upsert', recipe());
+    expect(JSON.parse((await db.get('user_recipes', 'r1'))!.ingredients_json)[0].ingredient_id).toBe('bread');
+    await rejects('recipe.upsert', recipe({ id: 'r2', ingredients: [{ ingredient_id: 'unicorn', qty: 1, unit: 'each', optional: false }] }), /Unknown ingredient/);
+  });
+
+  it('favourites toggle on and off', async () => {
+    await run('recipe.favourite', { recipe_id: 'egg-fried-rice', favourite: true });
+    expect(db.live('recipe_favourites').map((f) => f.id)).toEqual(['egg-fried-rice']);
+    await run('recipe.favourite', { recipe_id: 'egg-fried-rice', favourite: false });
+    expect(db.live('recipe_favourites')).toEqual([]);
+  });
+
+  it('maps a product to an ingredient explicitly', async () => {
+    await run('product.upsert', { id: 'p1', name: 'House block', brand: null, barcode: null, product_category: 'dairy', expense_category_id: 'groceries', unit: 'g', pack_qty: null, pack_unit: null, external_source: null });
+    await run('product.ingredient', { id: 'p1', ingredient_id: 'cheese' });
+    expect((await db.get('products', 'p1'))!.ingredient_id).toBe('cheese');
+  });
+});
+
 describe('categories, schedules and accounts', () => {
   it('creates and renames categories; built-ins keep their kind', async () => {
     await run('category.upsert', { id: 'pets', name: 'Pets', kind: 'expense', grp: 'lifestyle', icon: 'CircleDashed', color: 'clay' });

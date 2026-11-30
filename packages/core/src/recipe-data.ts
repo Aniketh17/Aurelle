@@ -1,0 +1,111 @@
+/**
+ * Curated starter recipes (D-014): vegetarian, eggs allowed, everyday NZ supermarket
+ * ingredients, budget-friendly. Written for AURELLE (no third-party licence). Ingredient lines:
+ *   "<ingredient-id> <qty> <unit>"   e.g. "rice 300 g", "egg 3 each"
+ *   "<ingredient-id> ~"              to taste / small amount (no quantity check)
+ *   a trailing "?" marks an optional ingredient, e.g. "coriander? 1 each"
+ */
+export interface RecipeSource {
+  id: string;
+  title: string;
+  summary: string;
+  servings: number;
+  minutes: number;
+  difficulty: 'easy' | 'medium';
+  tags: string[];
+  ingredients: string[];
+  steps: string[];
+}
+
+export const RECIPES: readonly RecipeSource[] = [
+  { id: 'egg-fried-rice', title: 'Egg fried rice with peas', summary: 'Leftover-rice weeknight hero.', servings: 2, minutes: 20, difficulty: 'easy', tags: ['quick', 'budget'],
+    ingredients: ['rice 300 g', 'egg 3 each', 'peas 150 g', 'spring-onion 2 each', 'garlic 2 each', 'soy-sauce ~', 'oil ~'],
+    steps: ['Cook the rice (or use yesterday’s).', 'Scramble the eggs in a hot oiled pan; set aside.', 'Fry garlic and peas 2 minutes, add rice and fry until hot.', 'Fold in egg, spring onions and soy sauce.'] },
+  { id: 'spinach-feta-omelette', title: 'Spinach & feta omelette', summary: 'Five minutes, uses up spinach.', servings: 1, minutes: 10, difficulty: 'easy', tags: ['quick', 'breakfast'],
+    ingredients: ['egg 3 each', 'spinach 60 g', 'feta 50 g', 'butter 10 g', 'pepper ~', 'salt ~'],
+    steps: ['Wilt the spinach in butter.', 'Pour in beaten eggs; cook gently.', 'Crumble feta over half, fold and serve.'] },
+  { id: 'shakshuka', title: 'Shakshuka', summary: 'Eggs poached in spiced tomato sauce.', servings: 2, minutes: 25, difficulty: 'easy', tags: ['one-pan'],
+    ingredients: ['egg 4 each', 'canned-tomatoes 400 g', 'onion 1 each', 'capsicum 1 each', 'garlic 2 each', 'cumin ~', 'paprika ~', 'feta? 50 g', 'bread? 1 each', 'oil ~'],
+    steps: ['Soften onion and capsicum in oil; add garlic and spices.', 'Add tomatoes and simmer 10 minutes.', 'Make wells, crack in eggs, cover until set.', 'Top with feta; serve with bread.'] },
+  { id: 'chickpea-curry', title: 'Chickpea & spinach curry', summary: 'Creamy, mild, freezer-friendly.', servings: 4, minutes: 30, difficulty: 'easy', tags: ['batch', 'budget'],
+    ingredients: ['chickpeas 800 g', 'coconut-milk 400 ml', 'canned-tomatoes 400 g', 'onion 1 each', 'garlic 3 each', 'ginger 20 g', 'spinach 120 g', 'curry-powder ~', 'rice 300 g', 'oil ~'],
+    steps: ['Fry onion, garlic and ginger; add curry powder.', 'Add tomatoes, coconut milk and chickpeas; simmer 15 minutes.', 'Stir through spinach. Serve with rice.'] },
+  { id: 'dal', title: 'Red lentil dal', summary: 'Cheap, comforting and quick.', servings: 4, minutes: 30, difficulty: 'easy', tags: ['budget', 'batch'],
+    ingredients: ['lentils 300 g', 'onion 1 each', 'garlic 3 each', 'ginger 15 g', 'canned-tomatoes 400 g', 'curry-powder ~', 'cumin ~', 'lemon? 1 each', 'rice 300 g', 'oil ~', 'stock ~'],
+    steps: ['Fry onion, garlic, ginger and spices.', 'Add lentils, tomatoes and 750 ml stock; simmer 20 minutes.', 'Season, squeeze lemon, serve with rice.'] },
+  { id: 'palak-paneer', title: 'Palak paneer', summary: 'Paneer in a garlicky spinach sauce.', servings: 3, minutes: 30, difficulty: 'medium', tags: ['indian'],
+    ingredients: ['paneer 200 g', 'spinach 240 g', 'onion 1 each', 'garlic 3 each', 'ginger 15 g', 'tomato 1 each', 'cream? 100 ml', 'curry-powder ~', 'rice 250 g', 'oil ~'],
+    steps: ['Blanch and blend the spinach.', 'Fry onion, garlic, ginger, tomato and spices.', 'Add spinach purée and cream; simmer. Add browned paneer.'] },
+  { id: 'veg-stir-fry', title: 'Tofu & vegetable stir-fry', summary: 'Crisp tofu, any veg you have.', servings: 2, minutes: 25, difficulty: 'easy', tags: ['quick'],
+    ingredients: ['tofu 300 g', 'broccoli 1 each', 'capsicum 1 each', 'carrot 150 g', 'garlic 2 each', 'ginger 10 g', 'noodles 200 g', 'soy-sauce ~', 'oil ~'],
+    steps: ['Press and cube tofu; fry until golden.', 'Stir-fry vegetables with garlic and ginger.', 'Toss with cooked noodles, tofu and soy sauce.'] },
+  { id: 'mushroom-risotto', title: 'Mushroom risotto', summary: 'Slow stir, big reward.', servings: 3, minutes: 40, difficulty: 'medium', tags: ['comfort'],
+    ingredients: ['rice 300 g', 'mushroom 250 g', 'onion 1 each', 'garlic 2 each', 'parmesan 50 g', 'butter 30 g', 'stock ~', 'oil ~'],
+    steps: ['Soften onion and garlic; brown mushrooms.', 'Toast rice, then add hot stock a ladle at a time for 18 minutes.', 'Stir in butter and parmesan.'] },
+  { id: 'pasta-pomodoro', title: 'Pasta pomodoro', summary: 'Pantry pasta in 20 minutes.', servings: 2, minutes: 20, difficulty: 'easy', tags: ['quick', 'budget'],
+    ingredients: ['pasta 250 g', 'canned-tomatoes 400 g', 'garlic 3 each', 'basil? 1 each', 'parmesan? 30 g', 'oil ~', 'salt ~'],
+    steps: ['Cook pasta.', 'Gently fry garlic in oil, add tomatoes, simmer 10 minutes.', 'Toss with pasta, basil and parmesan.'] },
+  { id: 'pesto-pasta', title: 'Pesto pasta with peas', summary: 'Green, fast, satisfying.', servings: 2, minutes: 15, difficulty: 'easy', tags: ['quick'],
+    ingredients: ['pasta 250 g', 'pesto 90 g', 'peas 150 g', 'parmesan? 30 g', 'lemon? 1 each'],
+    steps: ['Cook pasta, adding peas for the last 2 minutes.', 'Drain, toss with pesto, parmesan and lemon.'] },
+  { id: 'mac-cheese', title: 'Stovetop mac & cheese', summary: 'No oven needed.', servings: 3, minutes: 20, difficulty: 'easy', tags: ['comfort'],
+    ingredients: ['pasta 300 g', 'cheese 150 g', 'milk 400 ml', 'butter 30 g', 'flour ~', 'broccoli? 1 each'],
+    steps: ['Cook pasta (and broccoli).', 'Make a quick sauce: butter, flour, milk, then cheese.', 'Stir pasta through the sauce.'] },
+  { id: 'veg-lasagne-skillet', title: 'Skillet vegetable lasagne', summary: 'All the flavour, one pan.', servings: 4, minutes: 40, difficulty: 'medium', tags: ['batch'],
+    ingredients: ['pasta 250 g', 'canned-tomatoes 800 g', 'zucchini 1 each', 'mushroom 200 g', 'spinach 120 g', 'cheese 150 g', 'onion 1 each', 'garlic 2 each', 'mixed-herbs ~', 'oil ~'],
+    steps: ['Cook onion, garlic, zucchini and mushrooms.', 'Add tomatoes, herbs and broken pasta with 300 ml water; simmer 15 minutes.', 'Stir in spinach, top with cheese, cover until melted.'] },
+  { id: 'kumara-soup', title: 'Kūmara & lentil soup', summary: 'Silky, warming, cheap.', servings: 4, minutes: 35, difficulty: 'easy', tags: ['soup', 'batch'],
+    ingredients: ['kumara 600 g', 'lentils 100 g', 'onion 1 each', 'carrot 150 g', 'garlic 2 each', 'stock ~', 'cumin ~', 'yoghurt? 100 g', 'oil ~'],
+    steps: ['Soften onion, carrot and garlic.', 'Add kūmara, lentils, cumin and 1.2 L stock; simmer 25 minutes.', 'Blend and serve with a swirl of yoghurt.'] },
+  { id: 'pumpkin-soup', title: 'Roast-free pumpkin soup', summary: 'A Kiwi classic.', servings: 4, minutes: 35, difficulty: 'easy', tags: ['soup'],
+    ingredients: ['pumpkin 1 kg', 'onion 1 each', 'garlic 2 each', 'stock ~', 'cream? 100 ml', 'bread? 1 each', 'oil ~'],
+    steps: ['Soften onion and garlic.', 'Add pumpkin and stock to cover; simmer 25 minutes.', 'Blend, finish with cream; serve with bread.'] },
+  { id: 'minestrone', title: 'Minestrone', summary: 'Clear-the-fridge soup.', servings: 4, minutes: 40, difficulty: 'easy', tags: ['soup', 'budget'],
+    ingredients: ['carrot 150 g', 'onion 1 each', 'zucchini 1 each', 'canned-tomatoes 400 g', 'black-beans 400 g', 'pasta 100 g', 'garlic 2 each', 'stock ~', 'parmesan? 30 g', 'oil ~'],
+    steps: ['Soften onion, carrot, garlic and zucchini.', 'Add tomatoes, beans and 1 L stock; simmer 15 minutes.', 'Add pasta and cook until tender.'] },
+  { id: 'bean-burritos', title: 'Black bean burritos', summary: 'Fill, roll, done.', servings: 4, minutes: 20, difficulty: 'easy', tags: ['quick'],
+    ingredients: ['tortillas 4 each', 'black-beans 400 g', 'rice 200 g', 'cheese 100 g', 'salsa 150 g', 'avocado? 1 each', 'lettuce? 1 each', 'cumin ~'],
+    steps: ['Warm beans with cumin.', 'Fill tortillas with rice, beans, cheese and salsa.', 'Roll and toast in a dry pan.'] },
+  { id: 'quesadillas', title: 'Cheese & corn quesadillas', summary: 'Crispy, melty, 15 minutes.', servings: 2, minutes: 15, difficulty: 'easy', tags: ['quick'],
+    ingredients: ['tortillas 4 each', 'cheese 150 g', 'corn 150 g', 'spring-onion 2 each', 'salsa? 100 g'],
+    steps: ['Scatter cheese, corn and spring onion over half of each tortilla.', 'Fold and toast both sides until golden.', 'Cut and serve with salsa.'] },
+  { id: 'baked-beans-toast', title: 'Smoky beans on toast', summary: 'Beans, upgraded.', servings: 2, minutes: 10, difficulty: 'easy', tags: ['quick', 'breakfast', 'budget'],
+    ingredients: ['baked-beans 420 g', 'bread 1 each', 'paprika ~', 'cheese? 50 g', 'spring-onion? 1 each'],
+    steps: ['Heat beans with paprika.', 'Toast the bread.', 'Spoon over, top with cheese and spring onion.'] },
+  { id: 'veg-fritters', title: 'Courgette & corn fritters', summary: 'Crisp outside, tender inside.', servings: 2, minutes: 25, difficulty: 'easy', tags: ['lunch'],
+    ingredients: ['zucchini 1 each', 'corn 150 g', 'egg 2 each', 'flour ~', 'feta? 50 g', 'yoghurt? 100 g', 'oil ~'],
+    steps: ['Grate and squeeze courgette.', 'Mix with corn, eggs, flour and feta.', 'Fry spoonfuls until golden; serve with yoghurt.'] },
+  { id: 'potato-hash', title: 'Potato hash with fried eggs', summary: 'Weekend brunch at home.', servings: 2, minutes: 30, difficulty: 'easy', tags: ['breakfast'],
+    ingredients: ['potato 500 g', 'onion 1 each', 'capsicum 1 each', 'egg 2 each', 'paprika ~', 'oil ~'],
+    steps: ['Par-boil diced potato 5 minutes.', 'Fry with onion and capsicum until crisp.', 'Top with fried eggs.'] },
+  { id: 'thai-green-curry', title: 'Green curry with tofu', summary: 'Fragrant and fast.', servings: 3, minutes: 25, difficulty: 'easy', tags: ['quick'],
+    ingredients: ['curry-paste 50 g', 'coconut-milk 400 ml', 'tofu 300 g', 'broccoli 1 each', 'capsicum 1 each', 'rice 250 g', 'basil? 1 each', 'oil ~'],
+    steps: ['Fry curry paste 1 minute.', 'Add coconut milk, tofu and vegetables; simmer 10 minutes.', 'Serve over rice with basil.'] },
+  { id: 'noodle-soup', title: 'Ginger noodle soup', summary: 'Restorative, 15 minutes.', servings: 2, minutes: 15, difficulty: 'easy', tags: ['quick', 'soup'],
+    ingredients: ['noodles 200 g', 'egg 2 each', 'spinach 60 g', 'ginger 15 g', 'garlic 2 each', 'spring-onion 2 each', 'mushroom? 100 g', 'soy-sauce ~', 'stock ~'],
+    steps: ['Simmer stock with ginger, garlic and soy.', 'Add noodles and mushrooms; then spinach.', 'Top with soft-boiled eggs and spring onion.'] },
+  { id: 'couscous-salad', title: 'Chickpea couscous salad', summary: 'Packs well for lunch.', servings: 3, minutes: 15, difficulty: 'easy', tags: ['lunch', 'quick'],
+    ingredients: ['couscous 200 g', 'chickpeas 400 g', 'cucumber 1 each', 'tomato 2 each', 'feta 100 g', 'lemon 1 each', 'oil ~', 'mixed-herbs ~'],
+    steps: ['Pour boiling water over couscous; cover 5 minutes.', 'Fluff and toss with chopped veg, chickpeas and feta.', 'Dress with lemon and oil.'] },
+  { id: 'quinoa-bowl', title: 'Roast-veg quinoa bowl', summary: 'Colourful and filling.', servings: 2, minutes: 35, difficulty: 'easy', tags: ['lunch'],
+    ingredients: ['quinoa 150 g', 'kumara 300 g', 'broccoli 1 each', 'chickpeas 400 g', 'avocado? 1 each', 'yoghurt? 100 g', 'lemon? 1 each', 'oil ~'],
+    steps: ['Roast kūmara and chickpeas 25 minutes.', 'Cook quinoa; steam broccoli.', 'Assemble with avocado and lemony yoghurt.'] },
+  { id: 'porridge', title: 'Berry porridge', summary: 'Warm breakfast for cold mornings.', servings: 1, minutes: 10, difficulty: 'easy', tags: ['breakfast', 'quick', 'budget'],
+    ingredients: ['oats 60 g', 'milk 250 ml', 'frozen-berries 80 g', 'honey? 15 g'],
+    steps: ['Simmer oats in milk 5 minutes, stirring.', 'Top with berries and honey.'] },
+  { id: 'banana-pancakes', title: 'Banana pancakes', summary: 'Uses up ripe bananas.', servings: 2, minutes: 20, difficulty: 'easy', tags: ['breakfast'],
+    ingredients: ['banana 2 each', 'egg 2 each', 'flour ~', 'milk 150 ml', 'butter 20 g', 'honey? 20 g'],
+    steps: ['Mash bananas; whisk in eggs, milk and flour.', 'Cook small pancakes in butter.', 'Serve with honey.'] },
+  { id: 'egg-curry', title: 'Simple egg curry', summary: 'Hard-boiled eggs in a tomato gravy.', servings: 2, minutes: 30, difficulty: 'easy', tags: ['budget'],
+    ingredients: ['egg 4 each', 'onion 1 each', 'canned-tomatoes 400 g', 'garlic 2 each', 'ginger 10 g', 'curry-powder ~', 'rice 250 g', 'coriander? 1 each', 'oil ~'],
+    steps: ['Hard-boil and peel the eggs.', 'Make a gravy: onion, garlic, ginger, spices and tomatoes.', 'Simmer eggs in the gravy; serve with rice.'] },
+  { id: 'mushroom-toast', title: 'Garlic mushrooms on toast', summary: 'Café breakfast at home.', servings: 2, minutes: 15, difficulty: 'easy', tags: ['breakfast', 'quick'],
+    ingredients: ['mushroom 250 g', 'garlic 2 each', 'butter 20 g', 'bread 1 each', 'spinach? 60 g', 'egg? 2 each'],
+    steps: ['Fry mushrooms in butter with garlic.', 'Wilt in spinach.', 'Pile onto toast; add a poached egg.'] },
+  { id: 'cabbage-stir-fry', title: 'Cabbage & egg noodles', summary: 'Stretch a cabbage a long way.', servings: 3, minutes: 20, difficulty: 'easy', tags: ['budget', 'quick'],
+    ingredients: ['cabbage 1 each', 'noodles 250 g', 'egg 2 each', 'carrot 100 g', 'garlic 2 each', 'soy-sauce ~', 'chilli-flakes ~', 'oil ~'],
+    steps: ['Stir-fry shredded cabbage and carrot with garlic.', 'Push aside; scramble eggs.', 'Toss with noodles, soy and chilli.'] },
+  { id: 'peanut-noodles', title: 'Peanut noodles', summary: 'Rich sauce, pantry staples.', servings: 2, minutes: 15, difficulty: 'easy', tags: ['quick'],
+    ingredients: ['noodles 200 g', 'peanut-butter 60 g', 'spring-onion 2 each', 'cucumber? 1 each', 'garlic 1 each', 'soy-sauce ~', 'chilli-flakes ~', 'vinegar ~'],
+    steps: ['Whisk peanut butter, soy, vinegar, garlic and hot water.', 'Toss with noodles.', 'Top with spring onion and cucumber.'] },
+];

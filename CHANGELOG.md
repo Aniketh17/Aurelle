@@ -4,6 +4,10 @@ All notable changes to AURELLE. Format: [Keep a Changelog](https://keepachangelo
 
 ## [Unreleased]
 
+### Added — 2026-12-01 · Phase 8 (recipes & meals)
+- 71 canonical ingredients, 30 vegetarian recipes, deterministic pantry matching and ranking.
+- Cook tab with reasons, favourites, add-missing-to-list and cook-to-deduct (migration 0009).
+
 ### Added — 2026-12-01 · Phase 7 (receipts & documents)
 - Deterministic receipt parser and receipt-to-transaction matching; documents, files, links, learned aliases (migration 0008).
 - On-device OCR (self-hosted Tesseract.js), image compression and fingerprinting, verified uploads.

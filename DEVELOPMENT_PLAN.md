@@ -18,11 +18,28 @@ Live app: https://aurelle.aurelle-api.workers.dev (deployed 2026-11-30).
 | 5 | Shopping management | **Complete** — deployed 2026-11-30 (report below) |
 | 6 | Household inventory | **Complete** — deployed 2026-11-30 (report below) |
 | 7 | Receipts & documents | **Complete** — deployed 2026-12-01 (report below) |
-| 8 | Recipes & meals | Not started |
+| 8 | Recipes & meals | **Complete** — deployed 2026-12-01 (report below) |
 | 9 | Insights & intelligence | Not started |
 | 10 | Quality, security & release | Not started |
 
 ---
+
+## Phase 8 — report (2026-12-01)
+
+**Implemented**
+- Core `ingredients.ts`: 71 canonical ingredients with synonyms, dimensions, count↔gram weights, pantry-staple flags and rough NZ pack prices; deterministic product → ingredient mapping (longest whole-word match: “Oat milk 1L” → oat milk, not milk).
+- Core `recipe-data.ts`: **30 curated vegetarian recipes (eggs allowed)**, everyday NZ ingredients, written for AURELLE (no licensing issues).
+- Core `recipes.ts`: per-line status have / partial / missing / staple / optional-missing with unit conversion; ranking: can make now ▸ fewest missing ▸ uses expiring food ▸ cheapest to complete ▸ quicker; missing cost uses *your* last price when known, else the estimate (always labelled ≈).
+- Migration 0009: `products.ingredient_id` (explicit override), `user_recipes`, `recipe_favourites`; operations `product.ingredient`, `recipe.upsert`, `recipe.favourite`.
+- UI: Pantry → **Cook** (Suggested / Can make now / Favourites, ≤20-min filter, plain-language reasons), recipe sheet (ingredients with have/missing/staple marks and costs, method, favourite), **Add missing to shopping list** (creates mapped products), **I cooked this** → proposed deductions (earliest use-by first, count↔gram aware) → untick → confirm.
+
+| Gate criterion | Status | Evidence |
+|---|---|---|
+| Recipe suggestions accurately reflect available and missing ingredients | ✅ | core 10 recipe tests (seed integrity & vegetarian check; omelette missing exactly feta; partial vs available; optional never blocks; ranking order; your price overrides estimate); web: deductions take exact amounts FEFO, never more than present, staples skipped. `scripts/e2e/recipes.e2e.mjs`: stocked → “Egg fried rice — You have everything”; cooked → eggs −3, rice −300 g exactly; omelette lists feta as missing → on the shopping list |
+
+Tests: **250 passing** (core 127 · contracts 63 · api 36 · web 24) + 7 end-to-end scripts. Remote D1 at migration 0009.
+
+**Known issues:** no in-app editor for your own recipes yet (the operation and storage exist; UI deferred); pack prices are estimates until you shop; cooking deducts at recipe quantities (scale by servings is not offered yet).
 
 ## Phase 7 — report (2026-12-01)
 

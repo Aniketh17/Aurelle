@@ -371,6 +371,31 @@ export const DocumentLinkPayload = z
 export const AliasSetPayload = z.object({ alias_text: z.string().trim().min(2).max(80), product_id: Id }).strict();
 
 /* ------------------------------------------------------------------ */
+/* Recipes (Phase 8)                                                   */
+/* ------------------------------------------------------------------ */
+
+export const ProductIngredientPayload = z.object({ id: Id, ingredient_id: z.string().max(40).nullable() }).strict();
+
+export const RecipeUpsertPayload = z
+  .object({
+    id: Id,
+    title: z.string().trim().min(1).max(80),
+    summary: z.string().trim().max(200).nullable(),
+    servings: z.number().int().min(1).max(20),
+    minutes: z.number().int().min(1).max(600),
+    difficulty: z.enum(['easy', 'medium']),
+    ingredients: z
+      .array(z.object({ ingredient_id: z.string().max(40), qty: z.number().positive().nullable(), unit: Unit.nullable(), optional: z.boolean() }))
+      .min(1)
+      .max(40),
+    steps: z.array(z.string().trim().min(1).max(500)).min(1).max(30),
+    deleted: z.boolean().optional(),
+  })
+  .strict();
+
+export const RecipeFavouritePayload = z.object({ recipe_id: Id, favourite: z.boolean() }).strict();
+
+/* ------------------------------------------------------------------ */
 /* The operation union                                                 */
 /* ------------------------------------------------------------------ */
 
@@ -412,6 +437,9 @@ export const Operation = z.discriminatedUnion('type', [
   op('document.link', DocumentLinkPayload),
   op('document.archive', IdPayload),
   op('alias.set', AliasSetPayload),
+  op('product.ingredient', ProductIngredientPayload),
+  op('recipe.upsert', RecipeUpsertPayload),
+  op('recipe.favourite', RecipeFavouritePayload),
 ]);
 export type Operation = z.infer<typeof Operation>;
 export type OperationType = Operation['type'];

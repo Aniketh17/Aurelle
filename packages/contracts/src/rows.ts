@@ -232,9 +232,27 @@ export const ProductRow = z.object({
   low_stock_threshold: z.number().nullable(),
   default_location_id: Id.nullable(),
   external_source: z.string().nullable(),
+  /** Explicit mapping to a canonical ingredient; null = inferred from the name. */
+  ingredient_id: z.string().nullable().default(null),
   ...std,
 });
 export type ProductRow = z.infer<typeof ProductRow>;
+
+export const UserRecipeRow = z.object({
+  id: Id,
+  title: z.string(),
+  summary: z.string().nullable(),
+  servings: z.number().int(),
+  minutes: z.number().int(),
+  difficulty: z.enum(['easy', 'medium']),
+  ingredients_json: z.string(),
+  steps_json: z.string(),
+  ...std,
+});
+export type UserRecipeRow = z.infer<typeof UserRecipeRow>;
+
+export const RecipeFavouriteRow = z.object({ id: Id, ...std });
+export type RecipeFavouriteRow = z.infer<typeof RecipeFavouriteRow>;
 
 export const ShoppingListRow = z.object({
   id: Id,
@@ -391,6 +409,8 @@ export const ROW_SCHEMAS = {
   documents: DocumentRow,
   document_links: DocumentLinkRow,
   product_aliases: ProductAliasRow,
+  user_recipes: UserRecipeRow,
+  recipe_favourites: RecipeFavouriteRow,
 } as const;
 
 export const SyncedTable = z.enum([
@@ -421,6 +441,8 @@ export const SyncedTable = z.enum([
   'documents',
   'document_links',
   'product_aliases',
+  'user_recipes',
+  'recipe_favourites',
 ]);
 export type SyncedTable = z.infer<typeof SyncedTable>;
 

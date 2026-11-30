@@ -5,7 +5,7 @@
  *
  * Domain rules that refuse an operation throw `Rejection` with a message fit for the user.
  */
-import { checkTransaction, iouOutstanding, nextOccurrence, type LLine, type LTxn } from '@aurelle/core';
+import { INGREDIENT_BY_ID, checkTransaction, iouOutstanding, nextOccurrence, type LLine, type LTxn } from '@aurelle/core';
 import { onboardingRows } from './onboarding.ts';
 import { settingsPatchColumns, type LineIn, type Operation } from './ops.ts';
 import type {
@@ -594,7 +594,7 @@ export async function planOp(op: Operation, r: Reader, now: string): Promise<Mut
       return [
         m(
           'products',
-          ex ? bump(ex, { ...fields, deleted_at: null }, now) : { id: p.id, ...fields, low_stock_threshold: null, default_location_id: null, ...fresh(now) },
+          ex ? bump(ex, { ...fields, deleted_at: null }, now) : { id: p.id, ...fields, low_stock_threshold: null, default_location_id: null, ingredient_id: null, ...fresh(now) },
         ),
       ];
     }
@@ -870,6 +870,36 @@ export async function planOp(op: Operation, r: Reader, now: string): Promise<Mut
       const id = `a-${text.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`.slice(0, 64);
       const ex = await r.get('product_aliases', id);
       return [m('product_aliases', ex ? bump(ex, { product_id: p.product_id, alias_text: text, deleted_at: null }, now) : { id, alias_text: text, product_id: p.product_id, ...fresh(now) })];
+    }
+
+    case 'product.ingredient': {
+      const p = op.payload;
+      const prod = await need(r.get('products', p.id), 'That product no longer exists.');
+      if (p.ingredient_id && !INGREDIENT_BY_ID.has(p.ingredient_id)) throw new Rejection('Unknown ingredient.');
+      return [m('products', bump(prod, { ingredient_id: p.ingredient_id }, now))];
+    }
+
+    case 'recipe.upsert': {
+      const p = op.payload;
+      for (const l of p.ingredients) if (!INGREDIENT_BY_ID.has(l.ingredient_id)) throw new Rejection(`Unknown ingredient “${l.ingredient_id}”.`);
+      const ex = await r.get('user_recipes', p.id);
+      const fields = {
+        title: p.title,
+        summary: p.summary,
+        servings: p.servings,
+        minutes: p.minutes,
+        difficulty: p.difficulty,
+        ingredients_json: JSON.stringify(p.ingredients),
+        steps_json: JSON.stringify(p.steps),
+      };
+      return [m('user_recipes', ex ? bump(ex, { ...fields, deleted_at: p.deleted ? now : null }, now) : { id: p.id, ...fields, ...fresh(now), deleted_at: p.deleted ? now : null })];
+    }
+
+    case 'recipe.favourite': {
+      const p = op.payload;
+      const ex = await r.get('recipe_favourites', p.recipe_id);
+      if (ex) return [m('recipe_favourites', bump(ex, { deleted_at: p.favourite ? null : now }, now))];
+      return p.favourite ? [m('recipe_favourites', { id: p.recipe_id, ...fresh(now) })] : [];
     }
 
     case 'account.update': {
