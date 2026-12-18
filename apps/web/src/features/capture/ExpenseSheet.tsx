@@ -314,6 +314,30 @@ export function ExpenseSheet({ open, onClose, occurrence, editId }: ExpenseSheet
         <Button variant="primary" size="lg" full loading={busy} onClick={save}>
           {editId ? 'Save changes' : link ? 'Record payment' : 'Record expense'}
         </Button>
+        {!editId && occurrence && (occurrence.estimate || !['rent', 'phone', 'internet', 'electricity', 'insurance'].includes(occurrence.category_id ?? '')) && (
+          <Button
+            variant="quiet"
+            full
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await submit('occurrence.set', { schedule_id: occurrence.schedule_id, due_date: occurrence.due_date, action: 'skip' });
+                toast({
+                  message: `${occurrence.name} marked not needed for ${formatCalendarDate(occurrence.due_date)}.`,
+                  action: { label: 'Undo', onAction: () => void submit('occurrence.set', { schedule_id: occurrence.schedule_id, due_date: occurrence.due_date, action: 'unskip' }) },
+                });
+                onClose();
+              } catch (err) {
+                toast({ message: err instanceof OpRejected ? err.message : 'Couldn’t skip.', tone: 'critical' });
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Not needed this time (skip)
+          </Button>
+        )}
       </div>
     </Sheet>
   );

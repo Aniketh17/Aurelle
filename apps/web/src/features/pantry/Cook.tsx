@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Check, Circle, CircleDashed, CircleDot, Clock, Heart, Minus } from 'lucide-react';
 import {
@@ -14,6 +15,8 @@ import {
   type RecipeMatch,
 } from '@aurelle/core';
 import { db } from '../../data/db.ts';
+import { compareGroceryItem, pickOfferForStore } from '../../data/grocery.ts';
+import { useSettings } from '../../data/hooks.ts';
 import { OpRejected, submit } from '../../data/ops.ts';
 import type { ShoppingData } from '../../data/shopping.ts';
 import { cn } from '../../lib/cn.ts';
@@ -126,20 +129,46 @@ const STATUS_UI = {
 
 function RecipeSheet({ match, S, today, favourite, onClose }: { match: RecipeMatch | null; S: ShoppingData; today: string; favourite: boolean; onClose: () => void }) {
   const toast = useToast();
+  const navigate = useNavigate();
+  const settings = useSettings();
   const [cooking, setCooking] = useState<Deduction[] | null>(null);
   const [skip, setSkip] = useState<Set<number>>(new Set());
+  const [addingMissing, setAddingMissing] = useState(false);
   if (!match) return <Sheet open={false} onClose={onClose} title="" children={null} />;
   const r = match.recipe;
   const missing = match.lines.filter((l) => l.status === 'missing' || l.status === 'partial');
 
   async function addMissing() {
+    setAddingMissing(true);
     try {
       let list = S.lists.find((l) => l.status === 'active');
       if (!list) {
         const id = uuidv7();
         await submit('list.upsert', { id, name: 'For recipes', store_id: null, budget_cents: null, status: 'active' });
-        list = { id } as (typeof S.lists)[number];
+        list = { id, name: 'For recipes', store_id: null } as (typeof S.lists)[number];
       }
+      const preferredStore = list.store_id ? S.storeById.get(list.store_id)?.name : null;
+
+      // Look up best live prices from azlabs.ai in small batches (falls back to estimate if offline/unconfigured).
+      const livePrices = new Map<string, number>();
+      const BATCH = 4;
+      for (let i = 0; i < missing.length; i += BATCH) {
+        const slice = missing.slice(i, i + BATCH);
+        await Promise.all(
+          slice.map(async (l) => {
+            try {
+              const res = await compareGroceryItem(l.ingredient.name, settings.country);
+              if (!res.configured) return;
+              const offer = pickOfferForStore(res.offers, preferredStore);
+              if (offer) livePrices.set(l.ingredient.id, offer.price_cents);
+            } catch {
+              // Offline or rate-limited: fall back to local estimate.
+            }
+          }),
+        );
+      }
+
+      let added = 0;
       for (const l of missing) {
         let product = S.products.find((p) => ingredientOf(p) === l.ingredient.id);
         if (!product) {
@@ -148,6 +177,10 @@ function RecipeSheet({ match, S, today, favourite, onClose }: { match: RecipeMat
           await submit('product.ingredient', { id: pid, ingredient_id: l.ingredient.id });
           product = { id: pid, name: l.ingredient.name } as (typeof S.products)[number];
         }
+        const alreadyOpen = S.items.find((x) => x.list_id === list!.id && x.status === 'open' && (x.product_id === product!.id || x.name.toLowerCase() === l.ingredient.name.toLowerCase()));
+        if (alreadyOpen) continue;
+
+        const priceCents = livePrices.get(l.ingredient.id) ?? (l.missingCents || null);
         await submit('list_item.upsert', {
           id: uuidv7(),
           list_id: list.id,
@@ -157,14 +190,21 @@ function RecipeSheet({ match, S, today, favourite, onClose }: { match: RecipeMat
           unit: l.ingredient.pack.unit,
           priority: 'need',
           status: 'open',
-          expected_price_cents: l.missingCents || null,
+          expected_price_cents: priceCents,
           actual_price_cents: null,
           source: 'recipe',
         });
+        added++;
       }
-      toast({ message: `${missing.length} ${missing.length === 1 ? 'item' : 'items'} added to your list.` });
+      const listId = list.id;
+      toast({
+        message: added > 0 ? `${added} missing ${added === 1 ? 'item' : 'items'} added to ${list.name}.` : `Everything missing is already on ${list.name}.`,
+        action: { label: 'Open list', onAction: () => navigate(`/lists/${listId}`) },
+      });
     } catch (err) {
       toast({ message: err instanceof OpRejected ? err.message : 'Couldn’t add to the list.', tone: 'critical' });
+    } finally {
+      setAddingMissing(false);
     }
   }
 
@@ -236,8 +276,8 @@ function RecipeSheet({ match, S, today, favourite, onClose }: { match: RecipeMat
             })}
           </section>
           {missing.length > 0 && (
-            <Button full onClick={() => void addMissing()}>
-              Add {missing.length} missing to shopping list
+            <Button variant="primary" full loading={addingMissing} onClick={() => void addMissing()}>
+              I want to cook this · add {missing.length} missing to list
             </Button>
           )}
           <section aria-label="Method">

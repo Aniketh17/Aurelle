@@ -323,6 +323,7 @@ export const InventoryAdjustPayload = z
     lot_id: Id,
     movement_id: Id,
     quantity: z.number().min(0).max(1_000_000),
+    unit: Unit.optional(),
     expires_on: CalendarDate.nullable(),
     location_id: Id.nullable(),
     date: CalendarDate,

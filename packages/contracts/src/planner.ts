@@ -795,7 +795,7 @@ export async function planOp(op: Operation, r: Reader, now: string): Promise<Mut
       if (p.location_id) await need(r.get('locations', p.location_id), 'That storage place no longer exists.');
       const delta = Math.round((p.quantity - lot.quantity) * 1000) / 1000;
       const out: Mutation[] = [
-        m('inventory_lots', bump(lot, { quantity: p.quantity, expires_on: p.expires_on, location_id: p.location_id, status: p.quantity > 0 ? 'active' : 'depleted' }, now)),
+        m('inventory_lots', bump(lot, { quantity: p.quantity, ...(p.unit ? { unit: p.unit } : {}), expires_on: p.expires_on, location_id: p.location_id, status: p.quantity > 0 ? 'active' : 'depleted' }, now)),
       ];
       if (delta !== 0) out.push(m('inventory_movements', { id: p.movement_id, lot_id: lot.id, product_id: lot.product_id, delta, reason: 'adjust', occurred_on: p.date, ...fresh(now) }));
       return out;

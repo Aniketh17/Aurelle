@@ -21,6 +21,8 @@ import { Skeleton } from '../../ui/Skeleton.tsx';
 import { WeeklyBars } from '../../ui/WeeklyBars.tsx';
 import { catColor, iconFor } from '../../ui/icons.ts';
 import { useCapture } from '../capture/CaptureSheet.tsx';
+import { OpRejected, submit } from '../../data/ops.ts';
+import { useToast } from '../../ui/Toast.tsx';
 import { SafeToSpendSheet } from './SafeToSpendSheet.tsx';
 
 const i = (n: number) => ({ '--i': n }) as CSSProperties;
@@ -82,6 +84,7 @@ function Overview({ settings }: { settings: SettingsRow }) {
 
 function OverviewBody({ L, d, settings }: { L: LedgerData; d: Dashboard; settings: SettingsRow }) {
   const capture = useCapture();
+  const toast = useToast();
   const S = useShopping();
   const [showSts, setShowSts] = useState(false);
   const today = d.today;
@@ -108,6 +111,21 @@ function OverviewBody({ L, d, settings }: { L: LedgerData; d: Dashboard; setting
     return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : formatCalendarDate(o.due_date);
   };
 
+  const FIXED_BILL_CATS = new Set(['rent', 'phone', 'internet', 'electricity', 'insurance']);
+  const canSkipOcc = (o: Occurrence) => o.kind === 'expense' && (o.estimate || !FIXED_BILL_CATS.has(o.category_id ?? ''));
+
+  const skipOcc = async (o: Occurrence) => {
+    try {
+      await submit('occurrence.set', { schedule_id: o.schedule_id, due_date: o.due_date, action: 'skip' });
+      toast({
+        message: `${o.name} marked not needed for ${formatCalendarDate(o.due_date)}.`,
+        action: { label: 'Undo', onAction: () => void submit('occurrence.set', { schedule_id: o.schedule_id, due_date: o.due_date, action: 'unskip' }) },
+      });
+    } catch (err) {
+      toast({ message: err instanceof OpRejected ? err.message : 'Couldn’t skip.', tone: 'critical' });
+    }
+  };
+
   const billRow = (o: Occurrence, actionable: boolean) => {
     const cat = L.categoryById.get(o.category_id ?? '');
     const Icon = iconFor(cat?.icon);
@@ -124,13 +142,24 @@ function OverviewBody({ L, d, settings }: { L: LedgerData; d: Dashboard; setting
         <div className="flex flex-col items-end gap-1">
           <Amount cents={income ? o.amount_cents : -o.amount_cents} kind={income || o.estimate ? 'forecast' : 'actual'} tone={income ? 'positive' : 'ink'} signDisplay={income ? 'always' : 'auto'} />
           {actionable ? (
-            <button
-              type="button"
-              onClick={() => capture(income ? { kind: 'income', occurrence: o } : { kind: 'expense', occurrence: o })}
-              className="rounded-full bg-gold-soft px-3 py-1 type-caption text-gold-ink hover:brightness-95"
-            >
-              {income ? 'Mark received' : 'Mark paid'}
-            </button>
+            <div className="flex items-center gap-1.5">
+              {canSkipOcc(o) && (
+                <button
+                  type="button"
+                  onClick={() => void skipOcc(o)}
+                  className="rounded-full border border-line px-2.5 py-1 type-caption text-muted hover:bg-sunken"
+                >
+                  Not needed
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => capture(income ? { kind: 'income', occurrence: o } : { kind: 'expense', occurrence: o })}
+                className="rounded-full bg-gold-soft px-3 py-1 type-caption text-gold-ink hover:brightness-95"
+              >
+                {income ? 'Mark received' : 'Mark paid'}
+              </button>
+            </div>
           ) : (
             <span className="type-caption font-normal text-muted">{income ? 'Expected' : o.estimate ? 'Estimate · not paid' : 'Not paid yet'}</span>
           )}

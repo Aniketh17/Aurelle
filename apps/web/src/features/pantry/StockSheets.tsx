@@ -29,11 +29,19 @@ export function StockSheet({ productId, S, today, onClose }: { productId: string
   const [amount, setAmount] = useState('');
   const [unit, setUnit] = useState<Unit>('each');
   const [threshold, setThreshold] = useState('');
+  const [editingItem, setEditingItem] = useState(false);
+  const [itemName, setItemName] = useState('');
+  const [itemBrand, setItemBrand] = useState('');
+  const [itemUnit, setItemUnit] = useState<Unit>('each');
   useEffect(() => {
     if (!p) return;
     setAmount('');
     setUnit(p.unit);
     setThreshold(p.low_stock_threshold !== null ? String(p.low_stock_threshold) : '');
+    setEditingItem(false);
+    setItemName(p.name);
+    setItemBrand(p.brand ?? '');
+    setItemUnit(p.unit);
   }, [productId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!p) return <Sheet open={false} onClose={onClose} title="" children={null} />;
 
@@ -127,6 +135,72 @@ export function StockSheet({ productId, S, today, onClose }: { productId: string
           </div>
         </div>
 
+        <div className="rounded-card border border-line bg-surface p-4">
+          <div className="flex items-center justify-between">
+            <p className="type-overline text-muted">Item details</p>
+            <button type="button" onClick={() => setEditingItem((v) => !v)} className="type-caption text-gold-ink">
+              {editingItem ? 'Close' : 'Edit'}
+            </button>
+          </div>
+          {!editingItem ? (
+            <p className="mt-2 type-body-sm text-muted">
+              {p.name}
+              {p.brand ? ` · ${p.brand}` : ''} · measured in {UNIT_OPTIONS.find((o) => o.value === p.unit)?.label ?? p.unit}
+            </p>
+          ) : (
+            <div className="mt-3 flex flex-col gap-3">
+              <Field label="Name" value={itemName} maxLength={80} onChange={(e) => setItemName(e.target.value)} />
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Brand (optional)" value={itemBrand} maxLength={60} onChange={(e) => setItemBrand(e.target.value)} />
+                <SelectField label="Measured in" value={itemUnit} options={UNIT_OPTIONS} onChange={(v) => setItemUnit(v as Unit)} />
+              </div>
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={!itemName.trim()}
+                onClick={async () => {
+                  try {
+                    const dimChanged = dimensionOf(itemUnit) !== dimensionOf(p.unit);
+                    await submit('product.upsert', {
+                      id: p.id,
+                      name: itemName.trim(),
+                      brand: itemBrand.trim() || null,
+                      barcode: p.barcode,
+                      product_category: p.product_category,
+                      expense_category_id: p.expense_category_id,
+                      unit: itemUnit,
+                      pack_qty: p.pack_qty,
+                      pack_unit: p.pack_qty ? itemUnit : p.pack_unit,
+                      external_source: p.external_source,
+                    });
+                    if (dimChanged) {
+                      // Keep active lots compatible with the new unit dimension so totals & cooking deductions stay in sync.
+                      for (const l of lots) {
+                        await submit('inventory.adjust', {
+                          lot_id: l.id,
+                          movement_id: uuidv7(),
+                          quantity: l.quantity,
+                          unit: itemUnit,
+                          expires_on: l.expires_on,
+                          location_id: l.location_id,
+                          date: today,
+                        });
+                      }
+                      setUnit(itemUnit);
+                    }
+                    toast({ message: `${itemName.trim()} updated.` });
+                    setEditingItem(false);
+                  } catch (err) {
+                    toast({ message: err instanceof OpRejected ? err.message : 'Couldn’t update item.', tone: 'critical' });
+                  }
+                }}
+              >
+                Save item
+              </Button>
+            </div>
+          )}
+        </div>
+
         <Button full onClick={() => void addToList()}>
           Add to shopping list
         </Button>
@@ -139,6 +213,7 @@ function LotRow({ lot, label, tone, place, today, locations }: { lot: RowOf<'inv
   const toast = useToast();
   const [editing, setEditing] = useState(false);
   const [qty, setQty] = useState(String(lot.quantity));
+  const [lotUnit, setLotUnit] = useState<Unit>(lot.unit);
   const [expires, setExpires] = useState(lot.expires_on ?? '');
   const [loc, setLoc] = useState(lot.location_id ?? '');
   return (
@@ -155,16 +230,19 @@ function LotRow({ lot, label, tone, place, today, locations }: { lot: RowOf<'inv
       {editing && (
         <div className="mt-3 flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-3">
-            <Field label={`Left (${UNIT_OPTIONS.find((o) => o.value === lot.unit)?.label})`} inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^0-9.]/g, ''))} />
-            <DateField label="Use by" value={expires} onChange={setExpires} />
+            <Field label={`Left (${UNIT_OPTIONS.find((o) => o.value === lotUnit)?.label})`} inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^0-9.]/g, ''))} />
+            <SelectField label="Unit" value={lotUnit} options={UNIT_OPTIONS} onChange={(v) => setLotUnit(v as Unit)} />
           </div>
-          <SelectField label="Kept in" value={loc} onChange={setLoc} options={[{ value: '', label: 'No place' }, ...locations.map((l) => ({ value: l.id, label: l.name }))]} />
+          <div className="grid grid-cols-2 gap-3">
+            <DateField label="Use by" value={expires} onChange={setExpires} />
+            <SelectField label="Kept in" value={loc} onChange={setLoc} options={[{ value: '', label: 'No place' }, ...locations.map((l) => ({ value: l.id, label: l.name }))]} />
+          </div>
           <Button
             size="sm"
             onClick={async () => {
               const q = Number(qty);
               if (!(q >= 0)) return;
-              await submit('inventory.adjust', { lot_id: lot.id, movement_id: uuidv7(), quantity: q, expires_on: expires || null, location_id: loc || null, date: today });
+              await submit('inventory.adjust', { lot_id: lot.id, movement_id: uuidv7(), quantity: q, unit: lotUnit, expires_on: expires || null, location_id: loc || null, date: today });
               toast({ message: 'Updated.' });
               setEditing(false);
             }}
