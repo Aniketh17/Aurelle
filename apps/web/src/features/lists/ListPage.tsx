@@ -1,16 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { ArrowLeft, Barcode, Check, Plus } from 'lucide-react';
+import { ArrowLeft, Barcode, Check, Plus, Scale } from 'lucide-react';
 import { formatMoney, formatQty, parseMoney, uuidv7, type Unit } from '@aurelle/core';
 import type { RowOf } from '@aurelle/contracts';
 import { useDashboard } from '../../data/dashboard.ts';
+import { compareGroceryItem, pickOfferForStore, type GroceryOffer } from '../../data/grocery.ts';
 import { useSettings } from '../../data/hooks.ts';
 import { useLedger } from '../../data/ledger.ts';
 import { OpRejected, submit } from '../../data/ops.ts';
 import { lastPrice, useShopping } from '../../data/shopping.ts';
 import { cn } from '../../lib/cn.ts';
 import { Amount } from '../../ui/Amount.tsx';
-import { Button, IconButton } from '../../ui/Button.tsx';
+import { Button, IconButton, Spinner } from '../../ui/Button.tsx';
 import { Field } from '../../ui/Field.tsx';
 import { AmountField, SelectField } from '../../ui/Inputs.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
@@ -19,6 +20,7 @@ import { Skeleton } from '../../ui/Skeleton.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { NotFound } from '../../app/errors.tsx';
 import { CheckoutSheet } from './CheckoutSheet.tsx';
+import { CompareStoresSheet } from './CompareStoresSheet.tsx';
 import { ProductSheet, UNIT_OPTIONS } from './ProductSheet.tsx';
 import { Scanner } from './Scanner.tsx';
 
@@ -42,6 +44,7 @@ export function ListPage() {
   const [barcode, setBarcode] = useState<string | null>(null);
   const [editing, setEditing] = useState<Item | null>(null);
   const [checkout, setCheckout] = useState(false);
+  const [comparing, setComparing] = useState(false);
 
   const list = S?.lists.find((l) => l.id === id);
   const items = useMemo(() => (S && list ? S.items.filter((i) => i.list_id === list.id) : []), [S, list]);
@@ -70,13 +73,16 @@ export function ListPage() {
         await submit('product.upsert', { id: pid, name, brand: null, barcode: null, product_category: 'food', expense_category_id: 'groceries', unit: qty?.unit ?? 'each', pack_qty: null, pack_unit: null, external_source: null });
         product = { id: pid, unit: qty?.unit ?? 'each', pack_qty: null, pack_unit: null } as RowOf<'products'>;
       }
+      const itemId = uuidv7();
+      const itemQty = qty?.qty ?? product?.pack_qty ?? 1;
+      const itemUnit = qty?.unit ?? product?.pack_unit ?? product?.unit ?? 'each';
       await submit('list_item.upsert', {
-        id: uuidv7(),
+        id: itemId,
         list_id: list!.id,
         product_id: product?.id ?? null,
         name,
-        quantity: qty?.qty ?? product?.pack_qty ?? 1,
-        unit: qty?.unit ?? product?.pack_unit ?? product?.unit ?? 'each',
+        quantity: itemQty,
+        unit: itemUnit,
         priority: 'need',
         status: 'open',
         expected_price_cents: lp?.price_cents ?? null,
@@ -84,6 +90,30 @@ export function ListPage() {
         source,
       });
       setText('');
+
+      // If we don't have a local price yet, try fetching live pricing from azlabs.ai in the background.
+      if (lp?.price_cents === undefined) {
+        const preferredStore = list!.store_id ? S!.storeById.get(list!.store_id)?.name : null;
+        void compareGroceryItem(name, settings.country)
+          .then((res) => {
+            const offer = res.configured ? pickOfferForStore(res.offers, preferredStore) : undefined;
+            if (!offer) return;
+            return submit('list_item.upsert', {
+              id: itemId,
+              list_id: list!.id,
+              product_id: product?.id ?? null,
+              name,
+              quantity: itemQty,
+              unit: itemUnit,
+              priority: 'need',
+              status: 'open',
+              expected_price_cents: offer.price_cents,
+              actual_price_cents: null,
+              source,
+            });
+          })
+          .catch(() => {});
+      }
     } catch (err) {
       toast({ message: err instanceof OpRejected ? err.message : 'Couldn’t add.', tone: 'critical' });
     }
@@ -131,8 +161,17 @@ export function ListPage() {
       <Link to="/lists" className="mb-5 inline-flex items-center gap-1.5 type-body-sm text-muted hover:text-ink">
         <ArrowLeft className="size-4" strokeWidth={1.5} aria-hidden="true" /> Lists
       </Link>
-      <h1 className="type-display-l">{list.name}</h1>
-      {list.store_id && <p className="mt-1 type-body text-muted">{S.storeById.get(list.store_id)?.name}</p>}
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <div>
+          <h1 className="type-display-l">{list.name}</h1>
+          {list.store_id && <p className="mt-1 type-body text-muted">{S.storeById.get(list.store_id)?.name}</p>}
+        </div>
+        {open.length + cart.length > 0 && (
+          <Button size="sm" variant="quiet" icon={<Scale className="size-4" strokeWidth={1.75} />} onClick={() => setComparing(true)}>
+            Compare stores
+          </Button>
+        )}
+      </div>
 
       {/* Live totals: list total, cart, limits — always visible while shopping */}
       <div className="sticky top-[calc(var(--safe-top)+0.5rem)] z-20 mt-6 grid grid-cols-3 gap-2 rounded-card border border-line bg-surface/95 p-3 text-center shadow-md backdrop-blur-sm">
@@ -226,25 +265,54 @@ export function ListPage() {
           toast({ message: `${name} added.` });
         }}
       />
-      <ItemSheet item={editing} onClose={() => setEditing(null)} />
+      <ItemSheet item={editing} country={settings.country} onClose={() => setEditing(null)} />
+      <CompareStoresSheet open={comparing} onClose={() => setComparing(false)} list={list} items={[...open, ...cart]} S={S} country={settings.country} />
       <CheckoutSheet open={checkout} onClose={() => setCheckout(false)} list={list} cart={cart} S={S} L={L} />
     </>
   );
 }
 
-function ItemSheet({ item, onClose }: { item: Item | null; onClose: () => void }) {
+function ItemSheet({ item, country, onClose }: { item: Item | null; country: string; onClose: () => void }) {
   const toast = useToast();
   const [draft, setDraft] = useState<Item | null>(null);
   const [qty, setQty] = useState('');
   const [expected, setExpected] = useState('');
   const [actual, setActual] = useState('');
+  const [offers, setOffers] = useState<GroceryOffer[] | null>(null);
+  const [lookingUp, setLookingUp] = useState(false);
+  const [lookupMsg, setLookupMsg] = useState<string | null>(null);
   if (item && draft?.id !== item.id) {
     setDraft(item);
     setQty(String(item.quantity));
     setExpected(item.expected_price_cents !== null ? formatMoney(item.expected_price_cents).slice(1) : '');
     setActual(item.actual_price_cents !== null ? formatMoney(item.actual_price_cents).slice(1) : '');
+    setOffers(null);
+    setLookupMsg(null);
   }
   const d = draft;
+
+  async function lookupStores() {
+    if (!d) return;
+    setLookingUp(true);
+    setLookupMsg(null);
+    try {
+      const res = await compareGroceryItem(d.name, country);
+      if (!res.configured) {
+        setLookupMsg('Add AZLABS_API_KEY from azlabs.ai/account to fetch live store prices.');
+        setOffers(null);
+      } else if (res.offers.length === 0) {
+        setLookupMsg('No live store matches found for this item.');
+        setOffers([]);
+      } else {
+        setOffers(res.offers);
+      }
+    } catch {
+      setLookupMsg('Couldn’t reach azlabs.ai right now.');
+    } finally {
+      setLookingUp(false);
+    }
+  }
+
   return (
     <Sheet open={!!item} onClose={() => { setDraft(null); onClose(); }} title={d?.name ?? ''}>
       {d && (
@@ -267,6 +335,36 @@ function ItemSheet({ item, onClose }: { item: Item | null; onClose: () => void }
           <div className="grid grid-cols-2 gap-3">
             <AmountField label="Expected price" value={expected} onChange={setExpected} />
             <AmountField label="Actual price" value={actual} onChange={setActual} hint="Fill in at the shelf." />
+          </div>
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="type-caption text-muted">Store prices (azlabs.ai)</span>
+              <Button size="sm" variant="quiet" icon={lookingUp ? <Spinner /> : <Scale className="size-3.5" strokeWidth={1.75} />} disabled={lookingUp} onClick={() => void lookupStores()}>
+                {offers ? 'Refresh' : 'Check stores'}
+              </Button>
+            </div>
+            {lookupMsg && <p className="mt-2 rounded-control bg-sunken px-3 py-2 type-caption font-normal text-muted">{lookupMsg}</p>}
+            {offers && offers.length > 0 && (
+              <div className="mt-2 flex max-h-44 flex-col divide-y divide-line overflow-y-auto rounded-control border border-line bg-sunken/40">
+                {offers.slice(0, 8).map((o, idx) => (
+                  <button
+                    key={`${o.store_id}-${idx}`}
+                    type="button"
+                    onClick={() => setExpected(formatMoney(o.price_cents).slice(1))}
+                    className="flex items-center justify-between gap-3 px-3 py-2 text-left hover:bg-sunken"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-[0.875rem] font-medium text-ink">{o.store_name}</span>
+                      <span className="block truncate type-caption font-normal text-muted">
+                        {o.product_name}
+                        {o.unit_price_text ? ` · ${o.unit_price_text}` : ''}
+                      </span>
+                    </span>
+                    <Amount cents={o.price_cents} size="sm" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <Button
             variant="primary"

@@ -6,6 +6,8 @@ export interface Env {
   AURELLE_PASSWORD?: string;
   /** Optional comma-separated allow-list of origins (local dev). Defaults to the request's own origin. */
   APP_ORIGINS?: string;
+  /** Free API key from azlabs.ai/account for live grocery prices & store comparison. */
+  AZLABS_API_KEY?: string;
 }
 
 export interface Device {
